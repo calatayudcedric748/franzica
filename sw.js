@@ -1,6 +1,6 @@
 // Service worker : met l'application en cache pour qu'elle marche hors connexion.
 // Changer VERSION à chaque mise à jour des fichiers pour forcer le rafraîchissement.
-const VERSION = "fransizca-v1";
+const VERSION = "fransizca-v2";
 const FICHIERS = [
     "./", "./index.html", "./app.css", "./app.js", "./parcours.js", "./data.js", "./data-plus.js", "./donnees.js", "./dialogues.js", "./videos.js", "./avatars3d.js", "./lib/three.min.js", "./manifest.json",
     "./icones/icone-192.png", "./icones/icone-512.png", "./icones/apple-touch-icon.png"
