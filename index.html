@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="description" content="Türkçe konuşanlar için Fransızca öğrenme uygulaması">
+    <title>Fransızca Öğren – Apprendre le français</title>
+    <!-- Application installable (PWA) -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icones/icone-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Fransızca">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <!-- Fond animé -->
+    <div class="fond-anime" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <!-- BARRE DU HAUT -->
+    <header class="barre-haut">
+        <div class="logo">
+            <img src="icones/icone-192.png" alt="">
+            <span>Fransızca</span>
+        </div>
+        <div class="pastilles">
+            <span class="pastille" title="Deneyim puanı">⭐ <b id="stat-xp">0</b></span>
+            <span class="pastille" title="Üst üste gün">🔥 <b id="stat-serie">0</b></span>
+            <span class="anneau" id="anneau" title="Öğrenilen kelimeler">
+                <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="anneau-fond"/><circle cx="18" cy="18" r="15.5" class="anneau-plein" id="anneau-plein"/></svg>
+                <b id="stat-pourcent">0%</b>
+            </span>
+        </div>
+    </header>
+    <button id="installer" class="installer cache">📲 Uygulamayı yükle</button>
+
+    <!-- CHOIX DU THEME -->
+    <section class="themes cache" id="themes"></section>
+
+    <main>
+        <!-- ===== PARCOURS ===== -->
+        <section class="vue" id="vue-parcours">
+            <div class="tableau-bord">
+                <div class="carte-niveau">
+                    <div class="niv-rond"><small>Seviye</small><b id="p-niveau">1</b></div>
+                    <div class="niv-infos">
+                        <div class="niv-titre" id="p-titre-niveau">Yeni başlayan</div>
+                        <div class="niv-barre"><i id="p-niv-barre"></i></div>
+                        <small id="p-niv-texte"></small>
+                    </div>
+                </div>
+                <div class="tuiles-stats">
+                    <div class="tuile-stat flamme"><span>🔥</span><b id="p-jours">0</b><small>gün üst üste</small></div>
+                    <div class="tuile-stat objectif">
+                        <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="anneau-fond"/><circle cx="18" cy="18" r="15.5" class="anneau-plein" id="p-obj-anneau"/></svg>
+                        <b id="p-obj">0/50</b>
+                        <select id="p-obj-choix" title="Günlük hedef">
+                            <option value="20">🎯 20 XP</option><option value="50">🎯 50 XP</option>
+                            <option value="100">🎯 100 XP</option><option value="200">🎯 200 XP</option>
+                        </select>
+                    </div>
+                    <div class="tuile-stat"><span>⭐</span><b id="p-etoiles">0</b><small>yıldız</small></div>
+                </div>
+                <div class="semaine" id="p-semaine"></div>
+                <button id="p-continuer" class="principal"></button>
+            </div>
+            <div class="chemin" id="chemin"></div>
+            <h2 class="titre-succes">🏅 Başarılar</h2>
+            <div class="succes" id="p-succes"></div>
+        </section>
+
+        <!-- ===== CARTES ===== -->
+        <section class="vue cache" id="vue-cartes">
+            <div class="entete-vue">
+                <h1>Kartlar</h1>
+                <p><b id="stat-maitrise">0</b> / <b id="stat-total">0</b> kelime öğrenildi</p>
+            </div>
+            <div class="pile" id="pile">
+                <div class="carte-fantome f2"></div>
+                <div class="carte-fantome f1"></div>
+                <div class="carte" id="carte" tabindex="0">
+                    <div class="carte-interieur" id="carte-interieur">
+                        <div class="carte-face carte-avant">
+                            <span class="etiquette" id="carte-theme"></span>
+                            <span class="mot" id="carte-tr"></span>
+                            <span class="pron" id="carte-pron"></span>
+                            <span class="niveau-points" id="carte-niveau"></span>
+                            <span class="indice">Çevirmek için dokunun</span>
+                        </div>
+                        <div class="carte-face carte-arriere">
+                            <span class="etiquette">Türkçe</span>
+                            <span class="mot" id="carte-fr"></span>
+                            <span class="pron" id="carte-tr2"></span>
+                        </div>
+                    </div>
+                    <div class="tampon tampon-ok">BİLİYORDUM</div>
+                    <div class="tampon tampon-ko">TEKRAR</div>
+                </div>
+            </div>
+            <div class="actions-cartes">
+                <button id="carte-revoir" class="rond rond-ko" title="Tekrar et">✕</button>
+                <button id="carte-ecouter" class="rond rond-son" title="Dinle">🔊</button>
+                <button id="carte-connu" class="rond rond-ok" title="Biliyordum">✓</button>
+            </div>
+            <p class="aide">Biliyorsanız kartı → yöne, bilmiyorsanız ← yöne kaydırın</p>
+        </section>
+
+        <!-- ===== QUIZ ===== -->
+        <section class="vue cache" id="vue-quiz">
+            <div class="entete-vue">
+                <h1>Test</h1>
+                <div class="interrupteur" role="radiogroup">
+                    <label><input type="radio" name="sens-quiz" value="tr-fr" checked><span>🇫🇷 → 🇹🇷</span></label>
+                    <label><input type="radio" name="sens-quiz" value="fr-tr"><span>🇹🇷 → 🇫🇷</span></label>
+                </div>
+            </div>
+            <div class="question" id="quiz-carte">
+                <span class="etiquette" id="quiz-consigne"></span>
+                <span class="mot" id="quiz-question"></span>
+                <button id="quiz-ecouter" class="mini-son" title="Écouter">🔊</button>
+            </div>
+            <div class="choix" id="quiz-choix"></div>
+            <p class="retour-msg" id="quiz-retour"></p>
+            <button id="quiz-suivant" class="principal cache">Devam et</button>
+        </section>
+
+        <!-- ===== ECRIRE ===== -->
+        <section class="vue cache" id="vue-ecrire">
+            <div class="entete-vue">
+                <h1>Yazma</h1>
+                <div class="interrupteur" role="radiogroup">
+                    <label><input type="radio" name="sens-ecrire" value="tr-fr" checked><span>🇫🇷 → 🇹🇷</span></label>
+                    <label><input type="radio" name="sens-ecrire" value="fr-tr"><span>🇹🇷 → 🇫🇷</span></label>
+                </div>
+            </div>
+            <div class="question" id="ecrire-carte">
+                <span class="etiquette" id="ecrire-consigne"></span>
+                <span class="mot" id="ecrire-question"></span>
+                <button id="ecrire-ecouter" class="mini-son" title="Écouter">🔊</button>
+            </div>
+            <form id="ecrire-form" autocomplete="off">
+                <input type="text" id="ecrire-reponse" placeholder="Cevabınız…" autocapitalize="off" spellcheck="false">
+                <button type="submit" class="principal">Onayla</button>
+            </form>
+            <div class="clavier" id="clavier"></div>
+            <p class="retour-msg" id="ecrire-retour"></p>
+            <button id="ecrire-suivant" class="principal cache">Devam et</button>
+        </section>
+
+        <!-- ===== VIDEOS ===== -->
+        <section class="vue cache" id="vue-videos">
+            <div id="scenes-zone">
+                <div class="entete-vue">
+                    <h1>Videolar</h1>
+                    <p>3D karakterlerle diyaloglar, Fransızca ses ve Türkçe altyazı</p>
+                </div>
+                <div class="scenes" id="scenes-liste"></div>
+            </div>
+
+            <div id="lecteur" class="cache">
+                <button id="lecteur-retour" class="lien">← Tüm sahneler</button>
+                <h2 class="titre-scene" id="lecteur-titre"></h2>
+                <div class="scene" id="scene">
+                    <canvas id="scene-3d"></canvas>
+                    <div class="sous-titres">
+                        <div class="st-qui" id="st-qui"></div>
+                        <div class="st-tr" id="st-tr"></div>
+                        <div class="st-fr" id="st-fr"></div>
+                    </div>
+                    <div class="ecran-pause" id="ecran-pause"><span>▶</span></div>
+                    <div class="chargement cache" id="chargement">3D yükleniyor…</div>
+                </div>
+                <div class="progression"><div id="barre"></div></div>
+                <div class="controles">
+                    <button id="ctl-prec" class="rond" title="Önceki replik">⏮</button>
+                    <button id="ctl-lecture" class="rond rond-grand" title="Oynat / duraklat">▶</button>
+                    <button id="ctl-suiv" class="rond" title="Sonraki replik">⏭</button>
+                    <button id="ctl-repeter" class="rond" title="Repliği tekrar dinle">🔁</button>
+                </div>
+                <div class="options-video">
+                    <label class="bascule"><input type="checkbox" id="opt-st-fr" checked><span></span>Türkçe altyazı</label>
+                    <label class="bascule"><input type="checkbox" id="opt-st-tr" checked><span></span>Fransızca metin</label>
+                    <select id="opt-vitesse" title="Hız">
+                        <option value="0.6">🐢 Yavaş</option>
+                        <option value="0.8" selected>Normal</option>
+                        <option value="1">🐇 Hızlı</option>
+                    </select>
+                </div>
+                <div class="transcription" id="transcription"></div>
+            </div>
+
+            <div class="bloc-yt">
+                <h2 class="titre-scene">📺 YouTube videolarım</h2>
+                <p class="aide">Bir videonun bağlantısını yapıştırın. Videoda varsa Türkçe altyazı gösterilir
+                    (yoksa: ⚙️ → Altyazılar → Otomatik çevir → Türkçe).</p>
+                <form id="yt-form" autocomplete="off">
+                    <input type="text" inputmode="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=…">
+                    <button type="submit" class="principal">Ekle</button>
+                </form>
+                <p class="retour-msg ko" id="yt-erreur"></p>
+                <a class="lien-yt" target="_blank" rel="noopener"
+                    href="https://www.youtube.com/results?search_query=fransiz%C4%B1zca+%C3%B6%C4%9Fren+t%C3%BCrk%C3%A7e+altyaz%C4%B1l%C4%B1">🔎 YouTube'da video ara</a>
+                <div id="yt-liste"></div>
+            </div>
+        </section>
+
+        <!-- ===== LEXIQUE ===== -->
+        <section class="vue cache" id="vue-liste">
+            <div class="entete-vue">
+                <h1>Sözlük</h1>
+                <p id="liste-compte"></p>
+            </div>
+            <input type="search" id="recherche" placeholder="🔍 Fransızca veya Türkçe ara…">
+            <div class="liste" id="liste-corps"></div>
+            <button id="liste-plus" class="principal secondaire cache">Daha fazla kelime göster</button>
+        </section>
+
+        <!-- ===== ALPHABET ===== -->
+        <section class="vue cache" id="vue-alphabet">
+            <div class="entete-vue">
+                <h1>Sesler</h1>
+                <p>Fransızcada bazı harfler farklı okunur. Dinlemek için bir karta dokunun.</p>
+            </div>
+            <div class="reglage-voix">
+                <h2>🔊 Ses</h2>
+                <div class="ligne-voix">
+                    <select id="choix-voix" title="Fransızca ses"></select>
+                    <button id="tester-voix" class="rond rond-son" title="Sesi dene">▶</button>
+                </div>
+                <p class="aide" id="voix-info"></p>
+                <details>
+                    <summary>Daha doğal bir ses için</summary>
+                    <p><b>Android:</b> Ayarlar → <i>Genel yönetim</i> (veya <i>Sistem</i>) → <i>Dil ve giriş</i> →
+                        <i>Metin okuma</i> → <b>Google</b> motoru ⚙️ → <i>Ses verilerini yükle</i> → <b>Fransızca</b>,
+                        ardından bir ses seçip indirin. Sonra uygulamayı yeniden başlatın.</p>
+                    <p><b>iPhone / iPad:</b> Ayarlar → <i>Erişilebilirlik</i> → <i>Seslendirilen İçerik</i> → <i>Sesler</i> → <b>Fransızca</b> →
+                        <b>Amélie</b> veya <b>Thomas</b> sesinin <b>(Geliştirilmiş)</b> ya da <b>(Premium)</b> sürümünü indirin, sonra burada seçin.</p>
+                    <p><b>Bilgisayar:</b> <b>Microsoft Edge</b> tarayıcısında çok doğal sesler var
+                        (« Denise » ve « Henri » <i>Online (Natural)</i>). Chrome'da « Google français » sesini seçin.</p>
+                </details>
+            </div>
+            <div class="alphabet" id="alphabet"></div>
+            <button id="reinitialiser" class="lien">İlerlememi sıfırla</button>
+        </section>
+    </main>
+
+    <!-- Écran de leçon -->
+    <div id="lecon" class="lecon cache" role="dialog" aria-label="Ders">
+        <div class="lecon-haut">
+            <button id="lecon-quitter" class="lecon-icone" title="Çık">✕</button>
+            <div class="lecon-barre"><i id="lecon-avance"></i></div>
+            <span id="lecon-vies" class="lecon-vies cache"></span>
+            <span id="lecon-combo" class="lecon-combo"></span>
+            <button id="lecon-sons" class="lecon-icone" title="Ses efektleri">🔈</button>
+        </div>
+        <div class="lecon-corps" id="lecon-corps"></div>
+        <div class="lecon-bas" id="lecon-bas">
+            <div class="lecon-retour" id="lecon-retour"><b id="lecon-retour-titre"></b><span id="lecon-retour-texte"></span></div>
+            <button id="lecon-bouton" class="principal">Kontrol et</button>
+        </div>
+    </div>
+
+    <!-- Feuille de choix des thèmes -->
+    <div id="feuille-themes" class="feuille cache" aria-hidden="true">
+        <div class="feuille-fond" id="feuille-fond"></div>
+        <div class="feuille-contenu" role="dialog" aria-label="Konu seç">
+            <div class="poignee"></div>
+            <h2>Konu seçin</h2>
+            <div class="grille-themes" id="grille-themes"></div>
+        </div>
+    </div>
+
+    <!-- Aide à l'installation sur iPhone -->
+    <div id="aide-ios" class="aide-ios cache">
+        Uygulamayı yüklemek için: <b>Paylaş</b> ⬆︎ simgesine, ardından <b>« Ana Ekrana Ekle »</b> seçeneğine dokunun.
+        <button id="fermer-ios" class="fermer" title="Kapat">✕</button>
+    </div>
+
+    <!-- NAVIGATION DU BAS -->
+    <nav class="onglets" id="onglets">
+        <span class="onglet-indicateur" id="indicateur"></span>
+        <button data-mode="parcours" class="actif"><span>🧭</span>Yol</button>
+        <button data-mode="cartes"><span>🃏</span>Kartlar</button>
+        <button data-mode="quiz"><span>🎯</span>Test</button>
+        <button data-mode="ecrire"><span>✍️</span>Yazma</button>
+        <button data-mode="videos"><span>🎬</span>Video</button>
+        <button data-mode="liste"><span>📖</span>Sözlük</button>
+        <button data-mode="alphabet"><span>🔤</span>Sesler</button>
+    </nav>
+
+    <canvas id="confettis" aria-hidden="true"></canvas>
+
+    <script src="data.js"></script>
+    <script src="data-plus.js"></script>
+    <script src="donnees.js"></script>
+    <script src="dialogues.js"></script>
+    <script src="app.js"></script>
+    <script src="parcours.js"></script>
+    <script src="avatars3d.js"></script>
+    <script src="videos.js"></script>
+</body>
+</html>
