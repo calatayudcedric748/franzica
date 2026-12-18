@@ -240,6 +240,43 @@ const Scene3D = (() => {
             f.scale.y = 1.15;
         };
 
+        // Petits éléments réutilisés par les décors
+        const mur = (c = couleurs.mur) => ajout(new T.BoxGeometry(6, 3.4, .1), mat(c, .9), 0, 1.7, -2.4, false);
+        const fenetre = (x, y) => {
+            ajout(new T.BoxGeometry(1.1, 1, .06), mat("#ffffff", .5), x, y, -2.33, false);
+            ajout(new T.BoxGeometry(.95, .85, .02), mat("#a9d6f5", .1, { emissive: "#cfe8ff", emissiveIntensity: .35 }), x, y, -2.29, false);
+            ajout(new T.BoxGeometry(.04, .85, .03), mat("#ffffff", .5), x, y, -2.28, false);
+        };
+        const tableau = (x, y, c) => {
+            ajout(new T.BoxGeometry(.8, .6, .04), bois, x, y, -2.33, false);
+            ajout(new T.BoxGeometry(.68, .48, .02), mat(c, .8), x, y, -2.3, false);
+        };
+        const plante = (x, y, z, s = 1) => {
+            ajout(new T.CylinderGeometry(.14 * s, .11 * s, .3 * s, 14), mat("#c96f4a", .7), x, y + .15 * s, z);
+            ajout(new T.IcosahedronGeometry(.25 * s, 1), mat("#3f8f4f", .8, { flatShading: true }), x, y + .45 * s, z);
+        };
+        const horloge = (x, y, z = -2.3) => {
+            const h = ajout(new T.CylinderGeometry(.22, .22, .05, 28), mat("#ffffff", .4), x, y, z, false);
+            h.rotation.x = Math.PI / 2;
+            ajout(new T.BoxGeometry(.02, .15, .01), mat("#222"), x, y + .06, z + .04, false);
+            ajout(new T.BoxGeometry(.1, .02, .01), mat("#222"), x + .04, y, z + .04, false);
+        };
+        const etagere = x => {
+            ajout(new T.BoxGeometry(.9, 2, .35), bois2, x, 1, -2.1);
+            ["#e63946", "#457b9d", "#e9c46a", "#2a9d8f", "#6d597a", "#f4a261"].forEach((c, i) =>
+                ajout(new T.BoxGeometry(.1, .32, .25), mat(c, .7), x - .3 + (i % 3) * .14, .65 + Math.floor(i / 3) * .6, -1.98));
+        };
+        const valise = (x, h, c) => {
+            ajout(new T.BoxGeometry(.45, h, .25), mat(c, .5), x, h / 2 + .05, -.6);
+            ajout(new T.BoxGeometry(.2, .04, .04), mat("#222"), x, h + .1, -.6);
+        };
+        const theiere = (x, y, z) => {
+            ajout(new T.CylinderGeometry(.11, .13, .18, 20), mat("#c0392b", .3, { metalness: .4 }), x - .12, y + .09, z);
+            ajout(new T.CylinderGeometry(.08, .1, .12, 20), mat("#c0392b", .3, { metalness: .4 }), x - .12, y + .24, z);
+            ajout(new T.CylinderGeometry(.05, .05, .015, 16), mat("#ffffff", .3), x + .15, y + .01, z + .05);
+            ajout(new T.CylinderGeometry(.035, .028, .08, 16), mat("#b5421a", .1, { transparent: true, opacity: .85 }), x + .15, y + .05, z + .05).castShadow = false;
+        };
+
         switch (type) {
             case "cafe": case "restaurant": {
                 ajout(new T.CylinderGeometry(.5, .5, .05, 32), mat("#f5f5f5", .3), 0, .95, .35);
@@ -328,6 +365,156 @@ const Scene3D = (() => {
                 arbre(-2.4, -2, 1); arbre(2.5, -2.4, 1.15);
                 break;
             }
+            case "maison": {
+                mur();
+                fenetre(-1.6, 1.9);
+                tableau(1.5, 2.1, "#e9c46a");
+                // canapé
+                const tissu = mat("#6d597a", .9);
+                ajout(new T.BoxGeometry(2.4, .45, .75), tissu, 0, .25, -1.85);
+                ajout(new T.BoxGeometry(2.4, .65, .2), tissu, 0, .75, -2.2);
+                [-1.25, 1.25].forEach(x => ajout(new T.BoxGeometry(.2, .6, .75), tissu, x, .4, -1.85));
+                [-.6, .6].forEach(x => ajout(new T.BoxGeometry(.5, .4, .14), mat("#f4a261", .9), x, .68, -2.02));
+                // tapis et table basse avec théière
+                const tapis = ajout(new T.CylinderGeometry(1.6, 1.6, .01, 40), mat("#b23a48", .95), 0, .006, -.3, false);
+                tapis.receiveShadow = true;
+                ajout(new T.CylinderGeometry(.45, .45, .05, 28), bois2, 0, .5, .3);
+                ajout(new T.CylinderGeometry(.04, .04, .48, 8), bois, 0, .25, .3);
+                theiere(0, .53, .3);
+                break;
+            }
+            case "cuisine": {
+                mur("#f7f3ea");
+                // carrelage derrière le plan de travail
+                for (let i = 0; i < 12; i++) ajout(new T.BoxGeometry(.48, .3, .02), mat(i % 2 ? "#9ad1d4" : "#ffffff", .3), -1.4 + (i % 6) * .5, 1.35 + Math.floor(i / 6) * .32, -2.33, false);
+                comptoir("#d8c3a5", "#5b5b5b");
+                ajout(new T.BoxGeometry(.8, .03, .5), mat("#1f1f1f", .3), -.6, 1.12, -.85);
+                const casserole = ajout(new T.CylinderGeometry(.18, .16, .2, 20), mat("#b0b7bf", .25, { metalness: .8 }), -.6, 1.24, -.85);
+                casserole.castShadow = true;
+                for (let i = 0; i < 3; i++) ajout(new T.BoxGeometry(.7, .6, .35), mat("#e9d8a6", .6), -1.2 + i * .8, 2.6, -2.15, false);
+                ajout(new T.BoxGeometry(.8, 2.1, .7), mat("#f1f1f1", .3, { metalness: .2 }), 2.3, 1.05, -1.7);
+                ajout(new T.BoxGeometry(.04, .5, .04), mat("#999", .3, { metalness: .8 }), 1.97, 1.35, -1.34);
+                ajout(new T.SphereGeometry(.09, 14, 12), mat("#e63946", .5), .6, 1.2, -.8);
+                ajout(new T.SphereGeometry(.08, 14, 12), mat("#f4a261", .5), .8, 1.19, -.75);
+                break;
+            }
+            case "bureau": {
+                mur("#e8edf2");
+                fenetre(1.7, 1.9);
+                // bureau, écran et plante
+                ajout(new T.BoxGeometry(2, .06, .8), mat("#ffffff", .4), 0, 1.0, -1.3);
+                [-.9, .9].forEach(x => ajout(new T.BoxGeometry(.06, 1, .7), mat("#9aa5b1", .4, { metalness: .5 }), x, .5, -1.3));
+                ajout(new T.BoxGeometry(.9, .55, .05), mat("#1f2933", .3), 0, 1.45, -1.55);
+                ajout(new T.BoxGeometry(.82, .47, .01), mat("#4ea8de", .2, { emissive: "#4ea8de", emissiveIntensity: .5 }), 0, 1.45, -1.52, false);
+                ajout(new T.BoxGeometry(.1, .3, .1), mat("#1f2933", .3), 0, 1.15, -1.55);
+                plante(-.7, 1.03, -1.3, .6);
+                etagere(-1.9);
+                break;
+            }
+            case "classe": {
+                mur("#f2e8cf");
+                // tableau noir
+                ajout(new T.BoxGeometry(2.6, 1.2, .08), bois, 0, 1.95, -2.3, false);
+                ajout(new T.BoxGeometry(2.45, 1.05, .04), mat("#2f5d50", .9), 0, 1.95, -2.25, false);
+                ["Merhaba", "Bonjour"].forEach((_, i) => ajout(new T.BoxGeometry(.9 - i * .2, .03, .01), mat("#f1f1f1", .9), -.5 + i * .3, 2.2 - i * .25, -2.22, false));
+                // bureau du professeur, livres et globe
+                ajout(new T.BoxGeometry(1.4, .06, .6), bois2, 1.6, .8, -1.4);
+                ajout(new T.BoxGeometry(1.3, .8, .55), mat("#a0693a", .6), 1.6, .4, -1.4);
+                ["#e63946", "#457b9d", "#2a9d8f"].forEach((c, i) => ajout(new T.BoxGeometry(.35, .07, .25), mat(c, .7), 1.3, .87 + i * .07, -1.4));
+                ajout(new T.CylinderGeometry(.02, .02, .25, 8), mat("#555"), 1.95, .95, -1.4);
+                ajout(new T.SphereGeometry(.17, 20, 16), mat("#4ea8de", .5), 1.95, 1.2, -1.4);
+                horloge(-1.9, 2.6);
+                break;
+            }
+            case "gare": {
+                // quai, bande jaune et train
+                ajout(new T.BoxGeometry(9, .04, .2), mat("#f7c531", .6), 0, .02, -1.4, false);
+                const train = mat(couleurs.train || "#c1121f", .4, { metalness: .3 });
+                ajout(new T.BoxGeometry(8, 1.9, 1.2), train, 0, 1.15, -2.6);
+                ajout(new T.BoxGeometry(8, .25, 1.22), mat("#f1f1f1", .4), 0, .55, -2.6);
+                for (let i = 0; i < 6; i++) ajout(new T.BoxGeometry(.8, .55, .02), mat("#bde0fe", .1, { metalness: .5 }), -3.2 + i * 1.3, 1.45, -1.99, false);
+                // panneau d'affichage et horloge
+                ajout(new T.CylinderGeometry(.04, .04, 1.2, 8), mat("#555"), 1.8, 2.9, -1.2, false);
+                ajout(new T.BoxGeometry(1.5, .4, .08), mat("#111", .4), 1.8, 2.3, -1.2, false);
+                for (let i = 0; i < 2; i++) ajout(new T.BoxGeometry(1.2, .05, .01), mat("#ffb703", .4, { emissive: "#ffb703", emissiveIntensity: .8 }), 1.8, 2.38 - i * .13, -1.15, false);
+                horloge(-1.8, 2.6, -1.2);
+                break;
+            }
+            case "aeroport": {
+                mur("#e9eef3");
+                // grande baie vitrée
+                ajout(new T.BoxGeometry(5.4, 1.4, .03), mat("#a9d6f5", .05, { metalness: .4, transparent: true, opacity: .8 }), 0, 2.3, -2.33, false);
+                comptoir("#8d99ae", "#edf2f4");
+                // tableau des départs
+                ajout(new T.BoxGeometry(1.6, .7, .06), mat("#111", .4), -1.5, 2.6, -2.25, false);
+                for (let i = 0; i < 4; i++) ajout(new T.BoxGeometry(1.3, .05, .01), mat("#ffd166", .4, { emissive: "#ffd166", emissiveIntensity: .8 }), -1.5, 2.83 - i * .15, -2.21, false);
+                // valises
+                valise(1.6, .9, "#e63946"); valise(2.05, .7, "#2a9d8f");
+                break;
+            }
+            case "bus": {
+                const bleu = mat(couleurs.bus || "#1d6fb8", .35, { metalness: .2 });
+                ajout(new T.BoxGeometry(4.6, 1.6, 1.3), bleu, 0, 1.15, -2.2);
+                ajout(new T.BoxGeometry(4.3, .6, 1.32), mat("#bde0fe", .1, { metalness: .5 }), 0, 1.5, -2.2);
+                ajout(new T.BoxGeometry(4.62, .12, 1.32), mat("#f1f1f1", .5), 0, .7, -2.2);
+                [-1.5, 1.5].forEach(x => { const r = ajout(new T.CylinderGeometry(.3, .3, 1.35, 20), mat("#1a1a1a", .8), x, .32, -2.2); r.rotation.x = Math.PI / 2; });
+                // arrêt de bus
+                ajout(new T.CylinderGeometry(.04, .04, 2.6, 8), mat("#666", .4, { metalness: .6 }), 2.6, 1.3, -.9);
+                ajout(new T.BoxGeometry(.5, .5, .05), mat("#2a9d8f", .5), 2.6, 2.4, -.9);
+                arbre(-3, -3.4, 1.1);
+                break;
+            }
+            case "plage": {
+                // mer, soleil, parasol et serviette
+                const mer = new T.Mesh(new T.PlaneGeometry(30, 8), mat("#2a9dcf", .2, { metalness: .2 }));
+                mer.rotation.x = -Math.PI / 2; mer.position.set(0, .01, -7); scene.add(mer);
+                ajout(new T.SphereGeometry(.6, 24, 16), mat("#ffd166", .4, { emissive: "#ffb703", emissiveIntensity: .9 }), 3, 4.2, -9, false);
+                ajout(new T.CylinderGeometry(.03, .03, 2.4, 8), mat("#eeeeee", .4), -1.8, 1.2, -1.2);
+                const parasol = ajout(new T.ConeGeometry(1.2, .5, 12, 1, true), mat("#e63946", .7, { side: T.DoubleSide }), -1.8, 2.4, -1.2);
+                parasol.castShadow = true;
+                const bande = ajout(new T.ConeGeometry(1.21, .5, 12, 1, true, 0, Math.PI / 3), mat("#ffffff", .7, { side: T.DoubleSide }), -1.8, 2.41, -1.2, false);
+                bande.rotation.y = .3;
+                ajout(new T.BoxGeometry(.8, .02, 1.6), mat("#ffb703", .9), 1.8, .02, -1.1);
+                const ballon = ajout(new T.SphereGeometry(.18, 20, 16), mat("#2a9d8f", .5), 1.5, .18, .2);
+                ballon.castShadow = true;
+                break;
+            }
+            case "medecin": {
+                mur("#eef6f8");
+                // table d'examen, armoire et affiche
+                ajout(new T.BoxGeometry(1.8, .12, .7), mat("#9dd9c5", .6), 1.5, .85, -1.6);
+                ajout(new T.BoxGeometry(1.7, .8, .6), mat("#d9e2e7", .4), 1.5, .4, -1.6);
+                ajout(new T.BoxGeometry(.45, .1, .5), mat("#ffffff", .8), 2.2, .96, -1.6);
+                ajout(new T.BoxGeometry(.9, 1.8, .45), mat("#ffffff", .4), -1.9, .9, -2);
+                ajout(new T.BoxGeometry(.7, .9, .03), mat("#cdeffd", .6), 0, 2.2, -2.33, false);
+                ajout(new T.BoxGeometry(.4, .04, .01), mat("#e63946", .5), 0, 2.4, -2.31, false);
+                plante(-1.2, 0, -2, 1);
+                break;
+            }
+            case "banque": {
+                mur("#eef0f2");
+                comptoir("#495057", "#ced4da");
+                ajout(new T.BoxGeometry(2.6, .9, .03), mat("#dff3ff", .05, { transparent: true, opacity: .35 }), 0, 1.55, -.9, false);
+                ajout(new T.BoxGeometry(1.6, .35, .06), mat(couleurs.enseigne || "#0b5394", .4, { emissive: couleurs.enseigne || "#0b5394", emissiveIntensity: .4 }), 0, 2.7, -2.3, false);
+                plante(2.3, 0, -1.6, 1);
+                horloge(-1.9, 2.6);
+                break;
+            }
+            case "boulangerie": {
+                mur("#f6e7d0");
+                comptoir("#8b5a2b", "#d9b38c");
+                // pains, simits et étagères
+                for (let i = 0; i < 5; i++) {
+                    const s = ajout(new T.TorusGeometry(.1, .035, 10, 24), mat("#c8874a", .7), -1 + i * .25, 1.13, -.8);
+                    s.rotation.x = Math.PI / 2;
+                }
+                for (let i = 0; i < 3; i++) { const p = ajout(new T.CapsuleGeometry(.07, .3, 4, 8), mat("#d4a373", .7), .5 + i * .22, 1.15, -.85); p.rotation.z = Math.PI / 2; }
+                [1.4, 2.1].forEach((y, k) => {
+                    ajout(new T.BoxGeometry(2.4, .05, .35), bois2, 0, y, -2.15, false);
+                    for (let i = 0; i < 6; i++) { const p = ajout(new T.CapsuleGeometry(.08, .22, 4, 8), mat(k ? "#b5651d" : "#e0a96d", .7), -1 + i * .4, y + .1, -2.15, false); p.rotation.z = Math.PI / 2; }
+                });
+                break;
+            }
             default: { // parc
                 arbre(-2.2, -2, 1.2); arbre(2.3, -2.5, 1); arbre(0, -3.6, 1.4);
                 ajout(new T.BoxGeometry(1.4, .08, .4), bois2, 0, .45, -1.4);
@@ -373,7 +560,7 @@ const Scene3D = (() => {
         contre.position.set(-3, 3, -4);
         scene.add(contre);
 
-        creerDecor(T, scene, dialogue.decor3d, { sol: dialogue.sol || "#e9e2d6", mur: dialogue.mur || "#f3e9dc" });
+        creerDecor(T, scene, dialogue.decor3d, { sol: dialogue.sol || "#e9e2d6", mur: dialogue.mur || "#f3e9dc", train: dialogue.train, bus: dialogue.bus, enseigne: dialogue.enseigne });
 
         // Les deux personnages, tournés l'un vers l'autre
         const persos = dialogue.persos.map((p, i) => {
