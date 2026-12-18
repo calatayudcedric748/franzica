@@ -515,6 +515,82 @@ const Scene3D = (() => {
                 });
                 break;
             }
+            case "bateau": { // pont d'un ferry (vapur) ou d'un bateau-mouche
+                const eau = new T.Mesh(new T.PlaneGeometry(40, 20), mat("#2b7bb9", .15, { metalness: .3 }));
+                eau.rotation.x = -Math.PI / 2; eau.position.set(0, -.02, -8); scene.add(eau);
+                ajout(new T.BoxGeometry(7, .1, 3.2), mat("#9c6b3c", .7), 0, 0, -.2, false);
+                // rambarde
+                ajout(new T.BoxGeometry(6.4, .05, .05), mat("#ffffff", .3, { metalness: .5 }), 0, 1.05, -1.7);
+                ajout(new T.BoxGeometry(6.4, .05, .05), mat("#ffffff", .3, { metalness: .5 }), 0, .6, -1.7);
+                for (let i = -3; i <= 3; i++) ajout(new T.CylinderGeometry(.03, .03, 1.05, 6), mat("#ffffff", .3, { metalness: .5 }), i, .52, -1.7);
+                // banc et bouée
+                ajout(new T.BoxGeometry(1.6, .08, .4), bois2, -2, .45, -1.2);
+                const bouee = ajout(new T.TorusGeometry(.22, .07, 10, 24), mat("#e63946", .6), 2.4, .85, -1.62);
+                bouee.castShadow = false;
+                // rive au loin : silhouette de la ville
+                const ville = couleurs.style === "paris"
+                    ? [[-6, 1.2, "#d8cbb5"], [-4.5, 1.6, "#e4d7c1"], [-3, 1.3, "#d8cbb5"], [5, 1.4, "#e4d7c1"], [6.5, 1.1, "#d8cbb5"]]
+                    : [[-6, 1, "#e9d8c4"], [-4.2, 1.4, "#f2e3cf"], [4, 1.2, "#e9d8c4"], [6, 1.6, "#f2e3cf"]];
+                ville.forEach(([x, h, c]) => ajout(new T.BoxGeometry(1.6, h, .8), mat(c, .9), x, h / 2, -13, false));
+                if (couleurs.style === "paris") {
+                    ajout(new T.ConeGeometry(.6, 4, 4), mat("#6b5b4b", .6, { metalness: .4 }), 1.5, 2, -15, false);
+                } else {
+                    ajout(new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat("#b8c4cc", .6), -1, 1.2, -15, false);
+                    ajout(new T.BoxGeometry(2.4, 1.2, 1.4), mat("#e9d8c4", .9), -1, .6, -15, false);
+                    [-2.4, .4].forEach(x => ajout(new T.CylinderGeometry(.09, .12, 3.4, 10), mat("#f2e3cf", .8), x, 1.7, -15, false));
+                }
+                // mouettes
+                [[-1.5, 3, -4], [1, 3.4, -5], [2.6, 2.8, -6]].forEach(([x, y, z]) => {
+                    const a = ajout(new T.BoxGeometry(.35, .02, .08), mat("#ffffff", .5), x, y, z, false); a.rotation.z = .3;
+                    const b = ajout(new T.BoxGeometry(.35, .02, .08), mat("#ffffff", .5), x + .3, y, z, false); b.rotation.z = -.3;
+                });
+                break;
+            }
+            case "musee": {
+                mur(couleurs.mur || "#f1ece4");
+                tableau(-1.8, 1.9, "#c97b3c"); tableau(0, 2.1, "#3d5a80"); tableau(1.8, 1.9, "#6a994e");
+                // socle avec sculpture
+                ajout(new T.BoxGeometry(.6, 1, .6), mat("#ffffff", .5), 2.4, .5, -1.2);
+                ajout(new T.IcosahedronGeometry(.28, 0), mat("#d4af37", .3, { metalness: .7, flatShading: true }), 2.4, 1.3, -1.2);
+                // cordons
+                [-1.2, 1.2].forEach(x => {
+                    ajout(new T.CylinderGeometry(.05, .12, .9, 12), mat("#c9a227", .3, { metalness: .8 }), x, .45, -1.7);
+                });
+                const corde = ajout(new T.CylinderGeometry(.025, .025, 2.4, 8), mat("#9b2226", .6), 0, .8, -1.7);
+                corde.rotation.z = Math.PI / 2;
+                ajout(new T.BoxGeometry(1.4, .06, .5), bois2, -2.3, .45, -.9);
+                break;
+            }
+            case "monument": { // place devant une mosquée (Istanbul) ou la tour Eiffel (Paris)
+                const pave = mat("#cdbfa8", .95);
+                ajout(new T.BoxGeometry(12, .02, 6), pave, 0, .01, -3, false);
+                if (couleurs.style === "paris") {
+                    const fer = mat("#6b5b4b", .55, { metalness: .5 });
+                    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => {
+                        const p = ajout(new T.CylinderGeometry(.12, .25, 3, 6), fer, a * .9, 1.4, -7 + b * .9, false);
+                        p.rotation.z = -a * .28; p.rotation.x = b * .28;
+                    });
+                    ajout(new T.BoxGeometry(2, .15, 2), fer, 0, 2.8, -7, false);
+                    ajout(new T.CylinderGeometry(.2, .5, 3.2, 6), fer, 0, 4.4, -7, false);
+                    ajout(new T.BoxGeometry(.9, .12, .9), fer, 0, 6, -7, false);
+                    ajout(new T.CylinderGeometry(.05, .2, 2.6, 6), fer, 0, 7.3, -7, false);
+                    arbre(-3, -3.5, 1.1); arbre(3.2, -3.8, 1);
+                } else {
+                    const pierre = mat("#e6dccb", .85), dome = mat("#9aa9b3", .5, { metalness: .3 });
+                    ajout(new T.BoxGeometry(5, 2, 3), pierre, 0, 1, -8, false);
+                    ajout(new T.SphereGeometry(1.6, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), dome, 0, 2, -8, false);
+                    [-1.8, 1.8].forEach(x => ajout(new T.SphereGeometry(.7, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dome, x, 2, -7.2, false));
+                    [-3.2, 3.2].forEach(x => {
+                        ajout(new T.CylinderGeometry(.16, .2, 5.5, 12), pierre, x, 2.75, -8, false);
+                        ajout(new T.ConeGeometry(.2, .9, 12), dome, x, 5.95, -8, false);
+                        ajout(new T.CylinderGeometry(.26, .26, .1, 12), pierre, x, 4.4, -8, false);
+                    });
+                    // fontaine aux pigeons
+                    ajout(new T.CylinderGeometry(.7, .8, .4, 20), pierre, -2.3, .2, -2.2);
+                    ajout(new T.CylinderGeometry(.6, .6, .05, 20), mat("#5aa9e6", .1), -2.3, .4, -2.2, false);
+                }
+                break;
+            }
             default: { // parc
                 arbre(-2.2, -2, 1.2); arbre(2.3, -2.5, 1); arbre(0, -3.6, 1.4);
                 ajout(new T.BoxGeometry(1.4, .08, .4), bois2, 0, .45, -1.4);
@@ -560,7 +636,7 @@ const Scene3D = (() => {
         contre.position.set(-3, 3, -4);
         scene.add(contre);
 
-        creerDecor(T, scene, dialogue.decor3d, { sol: dialogue.sol || "#e9e2d6", mur: dialogue.mur || "#f3e9dc", train: dialogue.train, bus: dialogue.bus, enseigne: dialogue.enseigne });
+        creerDecor(T, scene, dialogue.decor3d, { sol: dialogue.sol || "#e9e2d6", mur: dialogue.mur || "#f3e9dc", train: dialogue.train, bus: dialogue.bus, enseigne: dialogue.enseigne, style: dialogue.style });
 
         // Les deux personnages, tournés l'un vers l'autre
         const persos = dialogue.persos.map((p, i) => {

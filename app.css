@@ -680,3 +680,54 @@ form .principal { width: auto; padding: 0 22px; }
 .carte-paire.rate { border-color: var(--erreur); background: color-mix(in srgb, var(--erreur) 14%, var(--surface-pleine)); }
 .lecon-bas.ko { background: color-mix(in srgb, var(--erreur) 12%, var(--fond)); }
 .alphabet .lettre b { font-size: 26px; }
+
+/* ===== Carte interactive de la ville ===== */
+.carte-onglets { display: flex; gap: 8px; margin: 0 0 14px; }
+.carte-onglets button { flex: 1; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--bord); background: var(--surface); color: var(--texte); font: 600 14px var(--titre); cursor: pointer; transition: .2s; }
+.carte-onglets button.actif { background: var(--rouge); color: #fff; border-color: transparent; box-shadow: var(--ombre); }
+.carte-progres { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font: 600 13px var(--titre); }
+.carte-barre { flex: 1; height: 10px; border-radius: 99px; background: var(--bord); overflow: hidden; }
+.carte-barre i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--vert), #4ade80); transition: width .6s var(--doux); }
+.carte-cadre { position: relative; border-radius: var(--rayon); overflow: hidden; box-shadow: var(--ombre-forte); background: #8ecdf0; }
+#carte-svg { display: block; width: 100%; height: auto; max-height: 72vh; aspect-ratio: 2 / 3; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+#carte-svg:active { cursor: grabbing; }
+.carte-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.carte-zoom button { width: 38px; height: 38px; border-radius: 12px; border: none; background: rgba(255,255,255,.92); color: #1d1d22; font: 700 18px var(--titre); box-shadow: 0 4px 12px rgba(0,0,0,.15); cursor: pointer; }
+.carte-etiquette-mer text { fill: rgba(255,255,255,.85); font: 700 13px var(--titre); letter-spacing: 3px; }
+.carte-etiquette-continent text { fill: rgba(90,70,40,.28); font: 800 22px var(--titre); letter-spacing: 6px; }
+.quartier { cursor: pointer; transition: transform .2s; }
+.quartier .q-halo { fill: var(--rouge); opacity: 0; transition: opacity .3s; }
+.quartier.actif .q-halo { opacity: .25; animation: q-pulse 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes q-pulse { 50% { transform: scale(1.25); opacity: .08; } }
+.quartier .q-disque { fill: #fff; stroke: rgba(0,0,0,.12); stroke-width: 1; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
+.quartier .q-anneau { fill: none; stroke: var(--vert); stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .6s; }
+.quartier .q-emoji { font-size: 17px; text-anchor: middle; pointer-events: none; }
+.quartier .q-nom { font: 700 10.5px var(--titre); text-anchor: middle; fill: #1d1d22; paint-order: stroke; stroke: rgba(255,255,255,.95); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.quartier .q-badge circle { fill: var(--rouge); stroke: #fff; stroke-width: 1.5; }
+.quartier .q-badge text { fill: #fff; font: 800 9px var(--titre); text-anchor: middle; pointer-events: none; }
+.quartier.fini .q-badge circle { fill: #f59e0b; }
+.quartier:hover .q-disque, .quartier:focus .q-disque { stroke: var(--rouge); stroke-width: 2; }
+.carte-toi { pointer-events: none; }
+.carte-toi circle { fill: var(--rouge); stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+.carte-toi text { font-size: 13px; text-anchor: middle; }
+.carte-toi .carte-toi-nom { font: 800 9px var(--titre); fill: #fff; paint-order: stroke; stroke: var(--rouge); stroke-width: 3px; }
+.carte-toi.marche text:not(.carte-toi-nom) { animation: pas .25s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes pas { to { transform: rotate(12deg); } }
+#carte-quartier { margin-top: 18px; scroll-margin-top: 80px; }
+.carte-aide { text-align: center; opacity: .7; padding: 14px; }
+.carte-q-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.carte-q-tete > span { font-size: 40px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.2)); }
+.carte-q-tete h2 { margin: 0; font: 800 24px var(--titre); }
+.carte-q-tete small { opacity: .7; font-weight: 600; }
+.rencontres { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.rencontre { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: none; border-radius: 18px; text-align: left; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: var(--ombre); animation: entree .5s var(--ressort) both; transition: transform .2s var(--ressort); }
+.rencontre:hover { transform: translateY(-3px); }
+.rencontre:active { transform: scale(.97); }
+.rencontre .r-emoji { font-size: 32px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+.rencontre .r-texte { flex: 1; display: flex; flex-direction: column; min-width: 0; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.rencontre b { font: 700 16px var(--titre); }
+.rencontre i { opacity: .92; font-size: 13px; }
+.rencontre small { opacity: .85; font-size: 12px; }
+.rencontre em { font-style: normal; font: 700 11px var(--titre); padding: 4px 8px; border-radius: 99px; background: rgba(255,255,255,.28); white-space: nowrap; }
+.rencontre.vue em { background: rgba(22,163,74,.9); }
