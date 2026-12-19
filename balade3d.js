@@ -23,6 +23,13 @@ const Balade3D = (() => {
         uskudar: { repere: "kizkulesi", eau: "gauche" },
         kadikoy: { repere: "vapur-fond", vif: true },
         adalar: { repere: "iles", eau: "droite", bois: true, arbres: 2 },
+        rumelihisari: { repere: "forteresse", eau: "droite", arbres: 2 },
+        bebek: { repere: "mosquee-petite", eau: "droite", arbres: 2, bois: true },
+        eyup: { repere: "teleferik", eau: "gauche", arbres: 3 },
+        beylerbeyi: { repere: "palais", eau: "gauche", arbres: 1 },
+        camlica: { repere: "camlica", arbres: 3 },
+        moda: { repere: "iskele", eau: "gauche", arbres: 3, vif: true },
+        bagdat: { repere: "kiosque", arbres: 3, moderne: true },
         // Paris
         cdg: { repere: "aeroport", moderne: true },
         defense: { repere: "grande-arche", moderne: true },
@@ -38,7 +45,14 @@ const Balade3D = (() => {
         eiffel: { repere: "eiffel", arbres: 2 },
         stgermain: { repere: "eglise", arbres: 1 },
         latin: { repere: "pantheon", arbres: 1 },
-        montparnasse: { repere: "tour-montparnasse" }
+        montparnasse: { repere: "tour-montparnasse" },
+        opera: { repere: "opera" },
+        boulogne: { repere: "foret", eau: "droite", arbres: 3 },
+        trocadero: { repere: "chaillot", arbres: 2 },
+        buttes: { repere: "buttes", eau: "gauche", arbres: 3 },
+        bercy: { repere: "bercy", eau: "droite", arbres: 2 },
+        italie: { repere: "fontaine", murals: true, arbres: 1 },
+        versailles: { repere: "chateau", arbres: 3 }
     };
 
     // Enseignes selon le contexte de la rencontre : [Istanbul, Paris]
@@ -650,6 +664,95 @@ const Balade3D = (() => {
                 cyl(1.1, 1.3, 26, mat("#4f6b5c", .4, { metalness: .6 }), 0, 16, zM, 24);
                 sphere(1, mat("#d4af37", .2, { metalness: .9 }), 0, 30, zM);
                 ajout(new T.ConeGeometry(.6, 2.4, 10), mat("#d4af37", .2, { metalness: .9 }), 0, 32, zM);
+                break;
+            }
+            case "forteresse": {
+                const mur = mat("#b9a98e", .95);
+                const tour = (x, z, r, h) => { cyl(r, r * 1.05, h, mur, x, h / 2, z, 20); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; boite(.9, 1.2, .9, mur, x + Math.cos(a) * r * .92, h + .6, z + Math.sin(a) * r * .92); } };
+                tour(-8, zM, 5, 22); tour(12, zM - 14, 4, 18); tour(-2, zM - 34, 6, 30);
+                const ajoutMur = (x1, z1, x2, z2) => { const l = Math.hypot(x2 - x1, z2 - z1); const m = boite(1.6, 9, l, mur, (x1 + x2) / 2, 4.5, (z1 + z2) / 2); m.rotation.y = Math.atan2(x2 - x1, z2 - z1); };
+                ajoutMur(-8, zM, 12, zM - 14); ajoutMur(12, zM - 14, -2, zM - 34); ajoutMur(-2, zM - 34, -24, zM - 10);
+                const tablier = mat("#c0392b", .5), z = zM - 50;
+                boite(170, 1.2, 4, tablier, 70, 16, z);
+                [30, 120].forEach(x => { [-1.6, 1.6].forEach(dz => boite(1.4, 42, 1.4, tablier, x, 21, z + dz)); boite(1.6, 1.6, 4.6, tablier, x, 41, z); });
+                break;
+            }
+            case "teleferik": {
+                dome(34, mat("#6f9a5a", .9), 18, -6, zM - 10, .55);
+                for (let i = 0; i < 12; i++) boite(.35, .9 + R() * .5, .15, mat("#e9e4d8", .8), 6 + R() * 22, 1.4 + R() * 6, zM + 4 - R() * 18);
+                boite(8, 4, 6, mat("#f4f1ea", .7), 22, 14, zM - 16);
+                const cable = mat("#333", .5);
+                const c1 = new T.Vector3(-4, 3, -L * .15), c2 = new T.Vector3(22, 17, zM - 14);
+                const dir = c2.clone().sub(c1), lg = dir.length();
+                const fil = ajout(new T.CylinderGeometry(.04, .04, lg, 4), cable, (c1.x + c2.x) / 2, (c1.y + c2.y) / 2, (c1.z + c2.z) / 2, false);
+                fil.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+                [.3, .6].forEach(k => { const p = c1.clone().lerp(c2, k); boite(1.2, 1.1, 1.2, mat(k < .5 ? "#e63946" : "#ffb703", .5), p.x, p.y - .9, p.z); });
+                break;
+            }
+            case "camlica": {
+                dome(40, mat("#6f9a5a", .9), 0, -8, zM - 20, .5);
+                mosquee(-12, zM - 30, 1.1, 6);
+                cyl(1.6, 2.6, 60, mat("#d9dee3", .4), 26, 30, zM - 26, 16);
+                cyl(4, 4, 6, mat("#9cc3dc", .1, { metalness: .6 }), 26, 50, zM - 26, 20);
+                cyl(.2, .4, 14, mat("#d9dee3", .4), 26, 67, zM - 26, 8);
+                break;
+            }
+            case "iskele": {
+                const bl = mat("#f4f1ea", .6);
+                boite(4, .5, 16, mat("#8b5a2b", .8), -9, .6, -L * .55);
+                boite(6, 3, 5, bl, -9, 2.3, -L * .55 - 9);
+                const t = ajout(new T.ConeGeometry(4.6, 2.4, 4), mat("#b5563a", .7), -9, 5, -L * .55 - 9); t.rotation.y = Math.PI / 4;
+                cyl(.8, 1, 9, bl, 6, 4.5, zM, 16); cyl(1.2, 1.2, 1.6, mat("#ffd166", .2, { emissive: "#ffb703", emissiveIntensity: .6 }), 6, 9.8, zM, 16);
+                ajout(new T.ConeGeometry(1.3, 1.6, 16), mat("#c1121f", .5), 6, 11.4, zM);
+                for (let i = 0; i < 3; i++) { const il = dome(8 + R() * 6, mat("#6f9a5a", .9), -40 - i * 25, -2, zM - 40 - i * 25, .35); }
+                break;
+            }
+            case "kiosque": case "fontaine": {
+                const bl = mat(theme.repere === "kiosque" ? "#f4f1ea" : "#e6dccb", .6);
+                cyl(6, 6.4, .9, bl, 0, .45, zM + 10, 32);
+                const eauM = mat("#5fb3d9", .1, { transparent: true, opacity: .8 });
+                cyl(5.6, 5.6, .2, eauM, 0, .85, zM + 10, 32, false);
+                if (theme.repere === "kiosque") {
+                    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cyl(.15, .15, 4, bl, Math.cos(a) * 3, 2.8, zM + 10 + Math.sin(a) * 3, 8); }
+                    const tt = ajout(new T.ConeGeometry(4, 2.2, 8), mat("#2f5d3a", .5), 0, 5.9, zM + 10);
+                } else {
+                    cyl(.5, .9, 3, bl, 0, 2, zM + 10, 16); cyl(.15, .3, 3, eauM, 0, 4.8, zM + 10, 8, false);
+                    for (let i = 0; i < 5; i++) tourGlace((i % 2 ? 1 : -1) * (16 + R() * 14), zM - 20 - R() * 30, 8, 26 + R() * 30, 8, pick(["#c9c3b5", "#b7c7d1", "#d6cfc2"]));
+                }
+                for (let i = 0; i < 8; i++) arbre((i % 2 ? 1 : -1) * (9 + R() * 6), zM + 14 - i * 4, 1.2);
+                break;
+            }
+            case "opera": {
+                const or = mat("#d4af37", .25, { metalness: .8 });
+                batimentClassique(0, zM - 6, 40, 18, 24, pierre, false);
+                for (let i = 0; i < 7; i++) cyl(.6, .6, 8, pierre, -12 + i * 4, 12, zM + 6.4, 12);
+                coupole(0, 18, zM - 10, 7, mat("#5e8c74", .4, { metalness: .3 }));
+                boite(22, 5, 4, mat("#5e8c74", .4, { metalness: .3 }), 0, 22, zM - 20);
+                [-1, 1].forEach(k => { boite(1.4, 3, 1.4, or, k * 18, 20, zM + 5); sphere(.9, or, k * 18, 22.3, zM + 5); });
+                sphere(1, or, 0, 32, zM - 10);
+                break;
+            }
+            case "chaillot": {
+                [-1, 1].forEach(k => { const a = boite(28, 12, 9, pierre, k * 24, 6, zM + 4); a.rotation.y = k * .35; });
+                for (let i = 0; i < 6; i++) boite(14, .5, 1.4, pierre, 0, i * .5 + .25, zM - 2 - i * 1.3);
+                eiffel(0, zM - 90, 1.3);
+                break;
+            }
+            case "bercy": {
+                const herbe = mat("#6fa35a", .9);
+                const p = ajout(new T.CylinderGeometry(10, 28, 18, 4, 1), herbe, -6, 9, zM - 14); p.rotation.y = Math.PI / 4;
+                boite(18, 8, 18, mat("#9aa4ad", .3, { metalness: .4 }), -6, 21, zM - 14);
+                [[30, -30], [52, -30], [30, -55], [52, -55]].forEach(([x, z]) => { boite(10, 40, 3, mat("#9cc3dc", .1, { metalness: .6 }), x, 20, zM + z); boite(3, 40, 10, mat("#9cc3dc", .1, { metalness: .6 }), x - 3.5, 20, zM + z + 3.5); });
+                break;
+            }
+            case "chateau": {
+                const or = mat("#d4af37", .25, { metalness: .8 }), brique = mat("#c97b5a", .8);
+                batimentClassique(0, zM - 20, 70, 14, 14, pierre);
+                [-1, 1].forEach(k => batimentClassique(k * 26, zM - 2, 14, 12, 26, brique));
+                for (let i = 0; i < 24; i++) cyl(.12, .12, 4, or, -24 + i * 2.1, 2, zM + 16, 6);
+                boite(52, .4, .3, or, 0, 4, zM + 16);
+                [-1, 1].forEach(k => boite(1.2, 6, 1.2, pierre, k * 3, 3, zM + 16));
+                for (let i = 0; i < 12; i++) { const c = ajout(new T.ConeGeometry(.9, 3, 8), mat("#2f5d3a", .8), (i % 2 ? 1 : -1) * (8 + (i >> 1) * 1), 1.5, zM + 28 - (i >> 1) * 4); }
                 break;
             }
             case "eiffel": eiffel(0, zM - 30, 1.3); for (let i = 0; i < 6; i++) arbre((i % 2 ? 1 : -1) * (8 + R() * 6), zM + 6 - i * 5, 1.2); break;

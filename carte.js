@@ -23,6 +23,8 @@
         <div class="carte-progres"><div class="carte-barre"><i></i></div><span></span></div>
         <div class="carte-cadre">
           <svg id="carte-svg" viewBox="0 0 400 600" role="img"></svg>
+          <div class="carte-titre"><b></b><small></small></div>
+          <div class="carte-legende"><span><i class="l-neuf"></i></span><span><i class="l-encours"></i></span><span><i class="l-fini">★</i></span></div>
           <div class="carte-zoom"><button data-z="1.5" aria-label="Zoom +">+</button><button data-z="0.66" aria-label="Zoom −">−</button><button data-z="0" aria-label="Vue entière">⟲</button></div>
         </div>
         <div id="carte-quartier"></div>
@@ -41,9 +43,39 @@
     }
 
     const svg = $("carte-svg");
-    svg.style.setProperty("--eau", C.eau);
-    svg.innerHTML = `<g class="carte-fond">${C.svg}</g><g id="carte-marqueurs"></g>
+    const B = C.boussole || { x: 368, y: 568 };
+    svg.style.setProperty("--eau", "url(#motif-eau)");
+    svg.innerHTML = `<defs>
+        <pattern id="motif-eau" width="30" height="16" patternUnits="userSpaceOnUse">
+          <rect width="30" height="16" fill="${C.eau}"/>
+          <path d="M2 6 q4 -3 8 0 M17 13 q4 -3 8 0" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1" stroke-linecap="round"/>
+        </pattern>
+        <radialGradient id="degrade-nuage"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="degrade-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rouge-2)"/><stop offset="1" stop-color="var(--rouge)"/></linearGradient>
+        <linearGradient id="degrade-fini" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#e59a0b"/></linearGradient>
+      </defs>
+      <g class="carte-fond">${C.svg}</g>
+      <g class="boussole" transform="translate(${B.x} ${B.y})">
+        <circle r="19" class="b-fond"/><circle r="15" class="b-cercle"/>
+        <path d="M0,-16 L4,0 L0,16 L-4,0 Z M-16,0 L0,-4 L16,0 L0,4 Z" class="b-etoile"/>
+        <path d="M0,-16 L4,0 L-4,0 Z" class="b-nord"/><text y="-21">N</text>
+      </g>
+      <g class="carte-nuages"><ellipse class="nuage n1" cx="80" cy="140" rx="70" ry="26"/><ellipse class="nuage n2" cx="260" cy="330" rx="90" ry="30"/><ellipse class="nuage n3" cx="140" cy="500" rx="60" ry="22"/></g>
+      <g id="carte-marqueurs"></g>
       <g id="carte-toi" class="carte-toi"><circle r="12"/><text dy=".35em">🚶</text><text class="carte-toi-nom" y="-17"></text></g>`;
+    // liseré clair le long des côtes et des fleuves
+    svg.querySelectorAll('.carte-fond [stroke="var(--eau)"]').forEach(p => {
+        const c = p.cloneNode();
+        c.setAttribute("stroke", "rgba(255,255,255,.8)");
+        c.setAttribute("stroke-width", (+p.getAttribute("stroke-width") || 4) + 3.5);
+        c.setAttribute("class", "rivage");
+        p.before(c);
+    });
+    svg.querySelectorAll('.carte-fond [fill="var(--eau)"]').forEach(p => p.classList.add("eau-surface"));
+    bloc.querySelector(".carte-titre b").textContent = C.ville;
+    bloc.querySelector(".carte-titre small").textContent = `· ${C.quartiers.length} ${T.quartiers || "quartiers"}`;
+    const leg = bloc.querySelectorAll(".carte-legende span");
+    [T.legNeuf || "À découvrir", T.legEnCours || "En cours", T.legFini || "Terminé"].forEach((t, k) => leg[k].append(t));
     svg.querySelector(".carte-toi-nom").textContent = T.toi;
     const groupe = $("carte-marqueurs"), toi = $("carte-toi");
 
@@ -54,24 +86,34 @@
         if (parent) parent.appendChild(e);
         return e;
     }
-    const RAYON = 17, CIRC = 2 * Math.PI * RAYON;
+    const RAYON = 12.5, CIRC = 2 * Math.PI * RAYON, HAUT = -22;
+    let premiereFois = true;
     function dessinerMarqueurs() {
         groupe.innerHTML = "";
-        C.quartiers.forEach(q => {
+        C.quartiers.forEach((q, n) => {
             const scenes = parQuartier(q.id);
             if (!scenes.length) return;
-            const nbVues = scenes.filter(o => vues.has(cleScene(o.d))).length;
-            const g = el("g", { class: "quartier" + (q.id === actif ? " actif" : "") + (nbVues === scenes.length ? " fini" : ""), transform: `translate(${q.x} ${q.y})`, "data-q": q.id, tabindex: 0 }, groupe);
-            el("circle", { r: RAYON + 6, class: "q-halo" }, g);
-            el("circle", { r: RAYON, class: "q-disque" }, g);
-            if (nbVues) el("circle", { r: RAYON, class: "q-anneau", "stroke-dasharray": `${CIRC * nbVues / scenes.length} ${CIRC}`, transform: "rotate(-90)" }, g);
-            el("text", { class: "q-emoji", dy: ".35em" }, g).textContent = q.emoji;
-            el("text", { class: "q-nom", y: RAYON + 13 }, g).textContent = q.nom;
-            const b = el("g", { class: "q-badge", transform: `translate(${RAYON - 2} ${-RAYON + 2})` }, g);
-            el("circle", { r: 8 }, b);
-            el("text", { dy: ".35em" }, b).textContent = nbVues === scenes.length ? "★" : scenes.length - nbVues;
-            g.addEventListener("keydown", e => { if (e.key === "Enter") choisir(q.id); });
+            const nbVues = scenes.filter(o => vues.has(cleScene(o.d))).length, fini = nbVues === scenes.length;
+            const g = el("g", { class: "quartier" + (q.id === actif ? " actif" : "") + (fini ? " fini" : nbVues ? " encours" : ""), transform: `translate(${q.x} ${q.y})`, "data-q": q.id, tabindex: 0 }, groupe);
+            el("ellipse", { class: "q-halo", rx: 18, ry: 6.5 }, g);
+            el("ellipse", { class: "q-ombre", rx: 7, ry: 2.4 }, g);
+            const pin = el("g", { class: "q-pin" + (premiereFois ? " entree" : "") }, g);
+            if (premiereFois) pin.style.animationDelay = (n * .02) + "s";
+            el("path", { class: "q-goutte", d: `M0,0 C-3,-6 -${RAYON + 3},-11 -${RAYON + 3},${HAUT} A${RAYON + 3} ${RAYON + 3} 0 1 1 ${RAYON + 3},${HAUT} C${RAYON + 3},-11 3,-6 0,0 Z` }, pin);
+            el("circle", { r: RAYON, cy: HAUT, class: "q-disque" }, pin);
+            if (nbVues && !fini) el("circle", { r: RAYON - 1.5, cy: HAUT, class: "q-anneau", "stroke-dasharray": `${2 * Math.PI * (RAYON - 1.5) * nbVues / scenes.length} 999`, transform: `rotate(-90 0 ${HAUT})` }, pin);
+            el("text", { class: "q-emoji", y: HAUT, dy: ".35em" }, pin).textContent = q.emoji;
+            const b = el("g", { class: "q-badge", transform: `translate(${RAYON + 1} ${HAUT - RAYON + 1})` }, pin);
+            el("circle", { r: 7 }, b);
+            el("text", { dy: ".35em" }, b).textContent = fini ? "★" : scenes.length - nbVues;
+            const w = q.nom.length * 5.6 + 12;
+            const pos = q.et === "d" ? `${RAYON + 5 + w / 2} ${HAUT}` : q.et === "g" ? `${-RAYON - 5 - w / 2} ${HAUT}` : "0 12";
+            const et = el("g", { class: "q-etiquette", transform: `translate(${pos})` }, g);
+            el("rect", { x: -w / 2, y: -7, width: w, height: 14, rx: 7 }, et);
+            el("text", { class: "q-nom", dy: ".35em" }, et).textContent = q.nom;
+            g.addEventListener("keydown", e => { if (e.key === "Enter") (q.id === actif ? entrer : choisir)(q.id); });
         });
+        premiereFois = false;
     }
 
     function progression() {
@@ -102,6 +144,7 @@
             bb.querySelector("small").textContent = T.baladeAide;
             bb.onclick = () => ouvrirBalade(q.id);
             zoneQ.appendChild(bb);
+            if (T.doubleTouche) { const a = document.createElement("p"); a.className = "carte-aide-double"; a.textContent = T.doubleTouche; zoneQ.appendChild(a); }
         }
         const grille = document.createElement("div");
         grille.className = "rencontres";
@@ -125,11 +168,11 @@
     }
 
     // ---------- Déplacement du personnage ----------
-    function placerToi(x, y) { toi.setAttribute("transform", `translate(${x} ${y - 30})`); }
+    function placerToi(x, y) { toi.setAttribute("transform", `translate(${x} ${y - 54})`); }
     function marcherVers(q) {
         const t = toi.getAttribute("transform") || "";
         const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(t);
-        const x0 = m ? +m[1] : q.x, y0 = m ? +m[2] + 30 : q.y;
+        const x0 = m ? +m[1] : q.x, y0 = m ? +m[2] + 54 : q.y;
         const debut = performance.now(), duree = Math.min(900, 250 + Math.hypot(q.x - x0, q.y - y0) * 3);
         toi.classList.add("marche");
         (function pas(t) {
@@ -149,7 +192,16 @@
         zoomerVers({ x: q.x - w / 2, y: q.y - h / 2, w, h });
         dessinerMarqueurs();
         panneau();
-        if (window.innerWidth < 900) setTimeout(() => $("carte-quartier").scrollIntoView({ behavior: "smooth", block: "start" }), 450);
+        clearTimeout(defilement);
+        if (window.innerWidth < 900) defilement = setTimeout(() => $("carte-quartier").scrollIntoView({ behavior: "smooth", block: "start" }), 650);
+    }
+    let defilement = null, dernierToucher = null;
+    // Double-toucher (ou double-clic) sur un quartier : on y entre directement
+    function entrer(id) {
+        clearTimeout(defilement);
+        if (actif !== id) choisir(id), clearTimeout(defilement);
+        if (typeof Balade3D !== "undefined" && Scene3D.webglDisponible()) ouvrirBalade(id);
+        else $("carte-quartier").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     // ---------- Zoom et déplacement de la carte ----------
@@ -214,7 +266,13 @@
         if (!pointeurs.has(e.pointerId)) return;
         pointeurs.delete(e.pointerId);
         if (pointeurs.size < 2) ecart0 = 0;
-        if (!pointeurs.size && !glisse && cibleDepart && e.type === "pointerup") choisir(cibleDepart.dataset.q);
+        if (!pointeurs.size && !glisse && e.type === "pointerup") {
+            const t = performance.now(), id = cibleDepart && cibleDepart.dataset.q;
+            // la carte zoome après le premier toucher : le second tombe souvent ailleurs (fond, quartier voisin),
+            // on le compte quand même comme un double-toucher sur le premier quartier
+            if (dernierToucher && t - dernierToucher.t < 450) { const q = dernierToucher.id; dernierToucher = null; entrer(q); }
+            else if (id) { dernierToucher = { id, t }; choisir(id); }
+        }
         if (!pointeurs.size) cibleDepart = null;
     };
     svg.addEventListener("pointerup", fin);

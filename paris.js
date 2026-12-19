@@ -217,6 +217,124 @@ function versFrancais(s) {
     persos: s.persos.map(p => Object.assign({}, p, { nom: p.nomTr || p.nom }))
   });
 }
+// ===================== Nouveaux quartiers =====================
+SCENES_PARIS.push(
+  S("À l'Opéra Garnier", "Opera Garnier'de", "🎭", "musee", ["#7f5539", "#ffd166"], ["guichet", "zeynep"], "/opera", [
+    [1, "Merhaba, bu akşamki bale için bilet var mı?", "Bonjour, il reste des billets pour le ballet de ce soir ?"],
+    [0, "Sadece üst balkonda kaldı. Kırk euro.", "Il n'en reste qu'au dernier balcon. Quarante euros."],
+    [1, "Sahne oradan iyi görünüyor mu?", "On voit bien la scène de là-haut ?"],
+    [0, "Biraz uzak ama tavan resmi muhteşem. Chagall'ın eseri.", "C'est un peu loin, mais le plafond est magnifique. C'est l'œuvre de Chagall."],
+    [1, "Tamam, iki bilet alıyorum. Gösteri kaçta başlıyor?", "D'accord, je prends deux billets. Le spectacle commence à quelle heure ?"],
+    [0, "Saat sekizde. Yarım saat önce gelin lütfen.", "À vingt heures. Venez une demi-heure avant, s'il vous plaît."]
+  ]),
+  S("Aux grands magasins", "Büyük mağazada", "🛍️", "magasin", ["#d00000", "#ffccd5"], ["vendeuse", "selin"], "/opera", [
+    [1, "Affedersiniz, parfüm reyonu nerede?", "Excusez-moi, où est le rayon parfumerie ?"],
+    [0, "Zemin katta, kubbenin altında.", "Au rez-de-chaussée, sous la coupole."],
+    [1, "Terasa da çıkılabiliyor mu?", "On peut aussi monter sur la terrasse ?"],
+    [0, "Evet, ücretsiz! Paris'in en güzel manzaralarından biri.", "Oui, c'est gratuit ! C'est l'une des plus belles vues de Paris."],
+    [1, "Turistler için vergi iadesi var mı?", "Il y a une détaxe pour les touristes ?"],
+    [0, "Evet, yüz euroyu geçerseniz pasaportunuzla başvurabilirsiniz.", "Oui, au-delà de cent euros, vous pouvez la demander avec votre passeport."]
+  ]),
+  S("Barque au bois de Boulogne", "Bois de Boulogne'da kayık", "🚣", "plage", ["#2d6a4f", "#b7e4c7"], ["voisin", "can"], "/boulogne", [
+    [1, "Merhaba, bir kayık kiralamak istiyorum.", "Bonjour, je voudrais louer une barque."],
+    [0, "Bir saat için on iki euro. Kaç kişisiniz?", "Douze euros pour une heure. Vous êtes combien ?"],
+    [1, "İki kişiyiz. Can yeleği var mı?", "Nous sommes deux. Il y a des gilets de sauvetage ?"],
+    [0, "Evet, kayığın içinde. Adaya kadar gidebilirsiniz.", "Oui, ils sont dans la barque. Vous pouvez aller jusqu'à l'île."],
+    [1, "Adada ne var?", "Qu'est-ce qu'il y a sur l'île ?"],
+    [0, "Küçük bir restoran, Chalet des Îles. Çok romantik!", "Un petit restaurant, le Chalet des Îles. C'est très romantique !"]
+  ]),
+  S("Vélo dans le bois", "Ormanda bisiklet", "🚴", "rue", ["#52b788", "#ecf8f8"], ["coach", "emre"], "/boulogne", [
+    [0, "Merhaba! Yürüyüş yolunda bisiklet sürmek yasak.", "Bonjour ! C'est interdit de rouler à vélo sur le chemin piéton."],
+    [1, "Pardon, bilmiyordum. Bisiklet yolu nerede?", "Pardon, je ne savais pas. Où est la piste cyclable ?"],
+    [0, "Gölün etrafında, kırmızı yol. On kilometre.", "Autour du lac, le chemin rouge. Dix kilomètres."],
+    [1, "Çok uzun! Yarısını yaparım.", "C'est long ! J'en ferai la moitié."],
+    [0, "Su almayı unutmayın, bugün hava sıcak.", "N'oubliez pas de prendre de l'eau, il fait chaud aujourd'hui."],
+    [1, "Teşekkürler, iyi günler!", "Merci, bonne journée !"]
+  ]),
+  S("Photo au Trocadéro", "Trocadéro'da fotoğraf", "📸", "monument", ["#457b9d", "#f1faee"], ["thomas", "ayse"], "/trocadero", [
+    [1, "Affedersiniz, fotoğrafımızı çekebilir misiniz?", "Excusez-moi, vous pourriez nous prendre en photo ?"],
+    [0, "Tabii! Kulenin tamamı görünsün mü?", "Bien sûr ! Vous voulez la tour en entier ?"],
+    [1, "Evet, lütfen. Telefonda bu düğmeye basın.", "Oui, s'il vous plaît. Appuyez sur ce bouton du téléphone."],
+    [0, "Biraz sola gelin... Gülümseyin! Tamam.", "Venez un peu à gauche… Souriez ! Voilà."],
+    [1, "Çok güzel olmuş, teşekkürler!", "Elle est très réussie, merci !"],
+    [0, "Gece saat başı kule ışıl ışıl parlıyor, mutlaka görün.", "La nuit, à chaque heure, la tour scintille. Ne ratez pas ça."]
+  ]),
+  S("À l'aquarium", "Akvaryumda", "🐠", "musee", ["#0077b6", "#ade8f4"], ["agent", "elif"], "/trocadero", [
+    [1, "Merhaba, çocuklar için indirim var mı?", "Bonjour, il y a une réduction pour les enfants ?"],
+    [0, "Evet, on üç yaşından küçüklere yarı fiyat.", "Oui, demi-tarif pour les moins de treize ans."],
+    [1, "Köpek balıkları hangi salonda?", "Les requins sont dans quelle salle ?"],
+    [0, "En büyük havuzda, alt katta.", "Dans le plus grand bassin, à l'étage du dessous."],
+    [1, "Balıklara yem verme saati var mı?", "Il y a une heure pour nourrir les poissons ?"],
+    [0, "Saat on beşte. Çocuklar buna bayılıyor.", "À quinze heures. Les enfants adorent ça."]
+  ]),
+  S("Aux Buttes-Chaumont", "Buttes-Chaumont parkında", "🌳", "plage", ["#386641", "#e9f5db"], ["camille", "burak"], "/buttes", [
+    [0, "Bu park Paris'in en güzel parkı bence.", "Pour moi, ce parc est le plus beau de Paris."],
+    [1, "Şu tepedeki küçük tapınak ne?", "C'est quoi, ce petit temple sur la colline ?"],
+    [0, "Sibylle tapınağı. Oradan Sacré-Cœur görünüyor.", "Le temple de la Sibylle. De là-haut, on voit le Sacré-Cœur."],
+    [1, "Çimenlere oturabilir miyiz?", "On peut s'asseoir sur la pelouse ?"],
+    [0, "Evet, Parisliler burada piknik yapar.", "Oui, les Parisiens viennent pique-niquer ici."],
+    [1, "Ben baget ve peynir aldım. Hadi!", "J'ai acheté une baguette et du fromage. Allons-y !"]
+  ]),
+  S("Une guinguette en été", "Yazın bir guinguette", "🎶", "cafe", ["#ff9f1c", "#ffbf69"], ["serveur", "deniz"], "/buttes", [
+    [1, "Bu akşam müzik var mı?", "Il y a de la musique ce soir ?"],
+    [0, "Evet, saat dokuzda akordeon konseri.", "Oui, un concert d'accordéon à vingt et une heures."],
+    [1, "Harika! Bir limonata alabilir miyim?", "Super ! Je peux avoir une citronnade ?"],
+    [0, "Ev yapımı limonata, dört euro.", "Une citronnade maison, quatre euros."],
+    [1, "Dans etmek serbest mi?", "On a le droit de danser ?"],
+    [0, "Tabii, burada herkes dans eder!", "Bien sûr, ici tout le monde danse !"]
+  ]),
+  S("Concert à Bercy", "Bercy'de konser", "🎤", "monument", ["#3a0ca3", "#f72585"], ["agent", "can"], "/bercy", [
+    [0, "Biletinizi gösterir misiniz lütfen?", "Vous pouvez montrer votre billet, s'il vous plaît ?"],
+    [1, "Buyurun, telefonumda.", "Voilà, il est sur mon téléphone."],
+    [0, "Teşekkürler. Çantanızı da açar mısınız?", "Merci. Vous pouvez aussi ouvrir votre sac ?"],
+    [1, "Tabii. Su şişesi sokabilir miyim?", "Bien sûr. Je peux entrer avec une bouteille d'eau ?"],
+    [0, "Maalesef hayır, içeride satılıyor. B girişinden geçin.", "Malheureusement non, on en vend à l'intérieur. Passez par l'entrée B."],
+    [1, "Tamam. Konser kaçta başlıyor?", "D'accord. Le concert commence à quelle heure ?"],
+    [0, "Saat sekizde. İyi eğlenceler!", "À vingt heures. Bon concert !"]
+  ]),
+  S("À la bibliothèque François-Mitterrand", "Ulusal kütüphanede", "📚", "classe", ["#4361ee", "#dee2ff"], ["biblio", "selin"], "/bercy", [
+    [1, "Merhaba, okuyucu kartı çıkarmak istiyorum.", "Bonjour, je voudrais faire une carte de lecteur."],
+    [0, "Öğrenci misiniz? Kimliğiniz yanınızda mı?", "Vous êtes étudiante ? Vous avez votre pièce d'identité ?"],
+    [1, "Evet, Sorbonne'da yüksek lisans yapıyorum.", "Oui, je fais un master à la Sorbonne."],
+    [0, "Yıllık kart on beş euro. Fotoğraf da çekeceğiz.", "La carte annuelle coûte quinze euros. On va aussi prendre une photo."],
+    [1, "Dört kuleyi görmek de mümkün mü?", "C'est possible de visiter les quatre tours ?"],
+    [0, "Hayır, kitaplar orada. Ama bahçe çok güzel.", "Non, ce sont les livres qui sont là-dedans. Mais le jardin est très beau."]
+  ]),
+  S("Dans le quartier asiatique", "Asya mahallesinde", "🥢", "restaurant", ["#c1121f", "#fdf0d5"], ["serveuse", "mehmet"], "/italie", [
+    [0, "Hoş geldiniz! Kaç kişisiniz?", "Bienvenue ! Vous êtes combien ?"],
+    [1, "Tek kişiyim. Pho çorbası var mı?", "Je suis seul. Vous avez de la soupe pho ?"],
+    [0, "Evet, sığır etli ya da tavuklu.", "Oui, au bœuf ou au poulet."],
+    [1, "Tavuklu lütfen. Çok acı mı?", "Au poulet, s'il vous plaît. C'est très épicé ?"],
+    [0, "Hayır, acı sos ayrı geliyor.", "Non, la sauce piquante est servie à part."],
+    [1, "Mükemmel. Yemek çubuğu kullanmayı öğrenmek istiyorum!", "Parfait. Je veux apprendre à utiliser les baguettes !"]
+  ]),
+  S("Street art à la Butte-aux-Cailles", "Butte-aux-Cailles'de sokak sanatı", "🖌️", "rue", ["#ff006e", "#fb5607"], ["hugo", "zeynep"], "/italie", [
+    [1, "Bu duvar resimleri çok renkli!", "Ces peintures murales sont très colorées !"],
+    [0, "Butte-aux-Cailles sokak sanatçılarıyla ünlü.", "La Butte-aux-Cailles est célèbre pour ses artistes de rue."],
+    [1, "Bu kediyi kim çizdi?", "Qui a dessiné ce chat ?"],
+    [0, "Miss.Tic diye bir sanatçı. Şiir de yazıyordu.", "Une artiste qui s'appelait Miss.Tic. Elle écrivait aussi des poèmes."],
+    [1, "Sokaklar köy gibi, çok sakin.", "Les rues ressemblent à un village, c'est très calme."],
+    [0, "Evet, Paris'in içinde küçük bir köy.", "Oui, c'est un petit village dans Paris."]
+  ]),
+  S("Au château de Versailles", "Versay Sarayı'nda", "👑", "musee", ["#b08900", "#fff3b0"], ["guide", "ayse"], "/versailles", [
+    [0, "Aynalı Galeri'ye hoş geldiniz!", "Bienvenue dans la galerie des Glaces !"],
+    [1, "Kaç tane ayna var?", "Il y a combien de miroirs ?"],
+    [0, "Üç yüz elli yedi ayna. Güneş Kral XIV. Louis yaptırdı.", "Trois cent cinquante-sept miroirs. C'est le Roi-Soleil, Louis XIV, qui l'a fait construire."],
+    [1, "Kral burada mı yaşıyordu?", "Le roi habitait ici ?"],
+    [0, "Evet, bütün saray halkıyla birlikte. Binlerce kişi!", "Oui, avec toute sa cour. Des milliers de personnes !"],
+    [1, "Bahçeleri de görmek istiyorum.", "Je veux aussi voir les jardins."],
+    [0, "Bahçeler çok büyük. Küçük bir tren alabilirsiniz.", "Les jardins sont immenses. Vous pouvez prendre un petit train."]
+  ]),
+  S("Les fontaines musicales", "Müzikli çeşmeler", "⛲", "plage", ["#0096c7", "#d8f3dc"], ["agent", "burak"], "/versailles", [
+    [1, "Çeşmeler her gün çalışıyor mu?", "Les fontaines marchent tous les jours ?"],
+    [0, "Hayır, sadece hafta sonları ve yazın.", "Non, seulement le week-end et en été."],
+    [1, "Müzik nereden geliyor?", "D'où vient la musique ?"],
+    [0, "Bahçedeki hoparlörlerden. Barok müzik çalıyoruz.", "Des haut-parleurs dans le jardin. Nous passons de la musique baroque."],
+    [1, "Ne kadar güzel! Geceleri de var mı?", "C'est magnifique ! Il y en a aussi la nuit ?"],
+    [0, "Evet, cumartesi akşamları havai fişek de var.", "Oui, le samedi soir, il y a même un feu d'artifice."]
+  ])
+);
+
 const LIEUX_DEPART_PAR = {
   "Au café": "stgermain", "Se présenter": "latin", "Au marché": "bastille", "En taxi": "garelyon", "À l'hôtel": "montmartre",
   "Demander son chemin": "eiffel", "Au restaurant": "marais", "Acheter des vêtements": "champs", "À la pharmacie": "montparnasse"
@@ -234,7 +352,9 @@ const CARTE = {
     termine: "Semt tamamlandı!",
     balade: "Gezintiye çık:", baladeAide: "3D sokak: yürü ve mahalle sakinleriyle konuş", retour: "← Harita",
     parler: "Konuş:", astuce: "Yürümek için joystick'i (ya da ok tuşlarını) kullan. Biriyle konuşmak için ona dokun.",
-    chargement: "Semt hazırlanıyor…"
+    chargement: "Semt hazırlanıyor…",
+    quartiers: "semt", legNeuf: "Keşfet", legEnCours: "Devam ediyor", legFini: "Tamamlandı",
+    doubleTouche: "💡 İpucu: Doğrudan gezmek için haritada bir semte iki kez dokun."
   },
   style: "paris",
   joueur: { voix: 1, avatar: { peau: "#e0ac69", cheveux: "#1b1209", coiffure: "court", haut: "#1d4ed8", bas: "#2b2d42", yeux: "#2b1a10" } },
@@ -254,7 +374,7 @@ const CARTE = {
     <ellipse cx="260" cy="317" rx="9" ry="4" fill="#f7f2e8" transform="rotate(30 260 317)"/>
     <g class="carte-etiquette-mer"><text x="40" y="430" transform="rotate(-62 40 430)">LA SEINE</text></g>
     <g class="carte-etiquette-continent"><text x="120" y="500">RIVE GAUCHE</text></g></g>
-    <g class="carte-etiquette-continent"><text x="150" y="42">RIVE DROITE</text></g>`,
+    <g class="carte-etiquette-continent"><text x="128" y="68">RIVE DROITE</text></g>`,
   quartiers: [
     { id: "cdg", nom: "Roissy CDG", emoji: "✈️", x: 300, y: 115 },
     { id: "defense", nom: "La Défense", emoji: "🏙️", x: 48, y: 210 },
@@ -267,9 +387,16 @@ const CARTE = {
     { id: "bastille", nom: "Bastille", emoji: "🎭", x: 318, y: 365 },
     { id: "seine", nom: "Bateaux", emoji: "⛴️", x: 140, y: 355 },
     { id: "garelyon", nom: "Gare de Lyon", emoji: "🚄", x: 345, y: 420 },
-    { id: "eiffel", nom: "Tour Eiffel", emoji: "🗼", x: 100, y: 425 },
+    { id: "eiffel", nom: "Tour Eiffel", emoji: "🗼", x: 110, y: 430 },
     { id: "stgermain", nom: "St-Germain", emoji: "🥐", x: 195, y: 395 },
     { id: "latin", nom: "Quartier latin", emoji: "📚", x: 248, y: 412 },
-    { id: "montparnasse", nom: "Montparnasse", emoji: "🥞", x: 172, y: 472 }
+    { id: "montparnasse", nom: "Montparnasse", emoji: "🥞", x: 172, y: 472 },
+    { id: "opera", nom: "Opéra", emoji: "🎭", x: 158, y: 240, et: "g" },
+    { id: "boulogne", nom: "Bois de Boulogne", emoji: "🚣", x: 42, y: 330 },
+    { id: "trocadero", nom: "Trocadéro", emoji: "📸", x: 58, y: 398 },
+    { id: "buttes", nom: "Buttes-Chaumont", emoji: "🌳", x: 333, y: 228 },
+    { id: "bercy", nom: "Bercy", emoji: "🎤", x: 362, y: 500 },
+    { id: "italie", nom: "Place d'Italie", emoji: "🥢", x: 262, y: 480 },
+    { id: "versailles", nom: "Versailles", emoji: "👑", x: 58, y: 540 }
   ]
 };
