@@ -22,201 +22,304 @@ const Scene3D = (() => {
         catch { return false; }
     }
 
-    // ---------- Construction d'un avatar ----------
-    function creerAvatar(T, cfg) {
+    // ---------- Fusion des pièces fixes de même matière (moins d'appels de dessin) ----------
+    function fusionnerMailles(T, groupe, garder = () => false) {
+        const parMat = new Map();
+        for (const o of groupe.children) {
+            if (!o.isMesh || !o.visible || garder(o) || Array.isArray(o.material) || !o.geometry.index || o.userData.anime) continue;
+            const g = o.geometry;
+            if (!g.attributes.normal || !g.attributes.uv || g.attributes.position.isInterleavedBufferAttribute) continue;
+            if (!parMat.has(o.material)) parMat.set(o.material, []);
+            parMat.get(o.material).push(o);
+        }
+        parMat.forEach((liste, m) => {
+            if (liste.length < 2) return;
+            let nbV = 0, nbI = 0;
+            liste.forEach(o => { nbV += o.geometry.attributes.position.count; nbI += o.geometry.index.count; });
+            const pos = new Float32Array(nbV * 3), nor = new Float32Array(nbV * 3), uv = new Float32Array(nbV * 2);
+            const idx = nbV > 65535 ? new Uint32Array(nbI) : new Uint16Array(nbI);
+            let v = 0, i = 0, ombre = false;
+            liste.forEach(o => {
+                o.updateMatrix();
+                const g = o.geometry.clone(); g.applyMatrix4(o.matrix);
+                pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3); uv.set(g.attributes.uv.array, v * 2);
+                const gi = g.index.array; for (let k = 0; k < gi.length; k++) idx[i + k] = gi[k] + v;
+                v += g.attributes.position.count; i += gi.length;
+                ombre = ombre || o.castShadow;
+                g.dispose(); o.geometry.dispose(); groupe.remove(o);
+            });
+            const geo = new T.BufferGeometry();
+            geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+            geo.setAttribute("normal", new T.BufferAttribute(nor, 3));
+            geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+            geo.setIndex(new T.BufferAttribute(idx, 1));
+            geo.computeBoundingSphere();
+            const mesh = new T.Mesh(geo, m); mesh.castShadow = ombre; mesh.receiveShadow = true;
+            groupe.add(mesh);
+        });
+    }
+
+    // ---------- Construction d'un avatar (proportions humaines) ----------
+    // opts.voix : hauteur de voix du personnage (> 1 : silhouette plus fine)
+    function creerAvatar(T, cfg, opts = {}) {
         const mat = (couleur, rugosite = .6, extra = {}) => new T.MeshStandardMaterial({ color: couleur, roughness: rugosite, ...extra });
-        const peau = mat(cfg.peau || "#f1c27d", .55);
-        const cheveux = mat(cfg.cheveux || "#2b1b12", .8);
-        const haut = mat(cfg.haut || "#3b82f6", .7);
-        const bas = mat(cfg.bas || "#2d3142", .8);
+        const femme = opts.femme !== undefined ? opts.femme : (cfg.coiffure === "long" || cfg.coiffure === "chignon" || (opts.voix || 1) > 1.05);
+        const peau = mat(cfg.peau || "#f1c27d", .5, { emissive: cfg.peau || "#f1c27d", emissiveIntensity: .07 });
+        const cheveux = mat(cfg.cheveux || "#2b1b12", .75);
+        const haut = mat(cfg.haut || "#3b82f6", .75);
+        const bas = mat(cfg.bas || "#2d3142", .85);
+        const chaussures = mat(cfg.chaussures || "#2a1f19", .45);
         const blanc = mat("#ffffff", .3);
         const noir = mat("#111111", .3);
+        const levresCouleur = cfg.levres || "#" + new T.Color(cfg.peau || "#f1c27d").lerp(new T.Color("#9e3b3b"), .45).getHexString();
         const ombre = o => { o.castShadow = true; o.receiveShadow = true; return o; };
         const maille = (geo, m, x = 0, y = 0, z = 0) => { const o = ombre(new T.Mesh(geo, m)); o.position.set(x, y, z); return o; };
+        const groupe = (parent, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+        const V = (x, y) => new T.Vector2(x, y);
 
-        const avatar = new T.Group();
+        const racine = new T.Group();
+        const corps = groupe(racine); // se balance pendant la marche
 
-        // Jambes et chaussures
-        [-.16, .16].forEach(x => {
-            avatar.add(maille(new T.CapsuleGeometry(.13, .42, 6, 12), bas, x, .38, 0));
-            const chaussure = maille(new T.SphereGeometry(.15, 16, 12), mat(cfg.chaussures || "#3a2a20", .5), x, .07, .06);
-            chaussure.scale.set(.95, .55, 1.4);
-            avatar.add(chaussure);
+        // ----- Bassin et jambes (hanche → genou → pied) -----
+        const bassin = groupe(corps, 0, .92, 0);
+        const pelvis = maille(new T.SphereGeometry(.15, 20, 14), bas, 0, .02, 0);
+        pelvis.scale.set(femme ? 1.04 : .96, .55, .7);
+        bassin.add(pelvis);
+        const jambes = [], genoux = [];
+        [-1, 1].forEach(c => {
+            const hanche = groupe(bassin, c * .088, 0, 0);
+            hanche.add(maille(new T.CapsuleGeometry(.066, .3, 6, 14), bas, 0, -.2, 0));
+            const genou = groupe(hanche, 0, -.43, 0);
+            genou.add(maille(new T.CapsuleGeometry(.05, .31, 6, 14), bas, 0, -.2, 0));
+            const pied = groupe(genou, 0, -.43, 0);
+            const ch = maille(new T.SphereGeometry(.055, 16, 12), chaussures, 0, -.022, .04);
+            ch.scale.set(1, .6, 1.95);
+            pied.add(ch);
+            jambes.push(hanche); genoux.push(genou);
         });
 
-        // Buste (respire)
-        const buste = new T.Group();
-        buste.position.y = .62;
-        avatar.add(buste);
-        const torse = maille(new T.CapsuleGeometry(.36, .42, 8, 20), haut, 0, .38, 0);
-        torse.scale.set(1.05, 1, .78);
+        // ----- Buste (torse en volume de révolution) -----
+        const buste = groupe(corps, 0, .92, 0);
+        const profil = femme
+            ? [V(.13, 0), V(.118, .08), V(.124, .18), V(.152, .3), V(.16, .37), V(.158, .44), V(.14, .5), V(.085, .54), V(.045, .555), V(0, .558)]
+            : [V(.135, 0), V(.14, .08), V(.152, .2), V(.172, .32), V(.184, .41), V(.18, .47), V(.15, .515), V(.09, .545), V(.05, .56), V(0, .562)];
+        const torse = maille(new T.LatheGeometry(profil, 28), haut);
+        torse.scale.z = .64;
         buste.add(torse);
-        if (cfg.blouse) { // blouse ouverte (pharmacienne, chef)
-            const b = maille(new T.CapsuleGeometry(.375, .44, 8, 20, ), mat(cfg.blouse, .5), 0, .34, -.01);
-            b.scale.set(1.06, 1.02, .8);
-            const dessous = maille(new T.BoxGeometry(.24, .62, .1), haut, 0, .45, .27);
-            buste.add(b, dessous);
+        if (cfg.blouse) { // blouse ouverte devant
+            const pts = [V(.165, -.32), V(.158, -.1)].concat(profil.slice(1, -1).map(p => V(p.x * 1.08 + .004, p.y)));
+            const b = maille(new T.LatheGeometry(pts, 28, .32, Math.PI * 2 - .64), mat(cfg.blouse, .55, { side: T.DoubleSide }));
+            b.scale.z = .68;
+            buste.add(b);
         }
         if (cfg.tablier) {
-            const t = maille(new T.BoxGeometry(.5, .55, .04), mat(cfg.tablier, .8), 0, .2, .285);
-            buste.add(t);
+            const tm = mat(cfg.tablier, .8);
+            buste.add(maille(new T.BoxGeometry(.25, .46, .008), tm, 0, .03, .102));
+            buste.add(maille(new T.BoxGeometry(.16, .16, .008), tm, 0, .34, .108));
         }
         if (cfg.foulard) {
-            const f = maille(new T.TorusGeometry(.17, .06, 8, 20), mat(cfg.foulard, .7), 0, .9, .02);
+            const f = maille(new T.TorusGeometry(.056, .022, 10, 24), mat(cfg.foulard, .75), 0, .55, .005);
             f.rotation.x = Math.PI / 2;
             buste.add(f);
         }
 
-        // Bras (pivot à l'épaule) avec mains
-        const bras = [-1, 1].map(cote => {
-            const pivot = new T.Group();
-            pivot.position.set(cote * .43, .78, 0);
-            const b = maille(new T.CapsuleGeometry(.105, .48, 6, 12), cfg.blouse ? mat(cfg.blouse, .5) : haut, 0, -.3, 0);
-            const main = maille(new T.SphereGeometry(.1, 14, 12), peau, 0, -.62, .02);
-            pivot.add(b, main);
-            pivot.rotation.z = cote * .12;
-            buste.add(pivot);
-            return pivot;
-        });
-
-        // Cou et tête
-        buste.add(maille(new T.CylinderGeometry(.11, .13, .2, 14), peau, 0, .9, 0));
-        const tete = new T.Group();
-        tete.position.y = 1.32;
-        buste.add(tete);
-
-        const crane = maille(new T.SphereGeometry(.42, 32, 24), peau);
-        crane.scale.set(1, 1.08, .98);
-        tete.add(crane);
-        [-1, 1].forEach(c => { const o = maille(new T.SphereGeometry(.085, 12, 10), peau, c * .41, -.02, 0); o.scale.set(.6, 1, 1); tete.add(o); });
-        const nez = maille(new T.SphereGeometry(.06, 14, 12), peau, 0, -.04, .41);
-        nez.scale.set(.9, 1.1, 1);
-        tete.add(nez);
-        // Joues roses
+        // ----- Bras (épaule → coude → main) -----
+        const manche = cfg.blouse ? mat(cfg.blouse, .55) : haut;
+        const epaule = femme ? .142 : .158;
+        const bras = [], coudes = [];
+        const epaules = maille(new T.CapsuleGeometry(.056, epaule * 2 - .02, 6, 16), manche, 0, .465, -.005);
+        epaules.rotation.z = Math.PI / 2; epaules.scale.set(1, 1, .8);
+        buste.add(epaules);
         [-1, 1].forEach(c => {
-            const j = new T.Mesh(new T.SphereGeometry(.07, 12, 10), mat("#ff8a8a", .8, { transparent: true, opacity: .35 }));
-            j.position.set(c * .22, -.1, .35); j.scale.set(1, .6, .4);
-            tete.add(j);
+            const pivot = groupe(buste, c * epaule, .475, 0);
+            const deltoide = maille(new T.SphereGeometry(.058, 16, 12), manche, c * .004, -.012, 0);
+            deltoide.scale.set(1, 1.1, 1.05);
+            pivot.add(deltoide);
+            pivot.add(maille(new T.CapsuleGeometry(.042, .19, 6, 12), manche, 0, -.14, 0));
+            const coude = groupe(pivot, 0, -.27, 0);
+            coude.add(maille(new T.CapsuleGeometry(.035, .18, 6, 12), manche, 0, -.11, 0));
+            const main = maille(new T.SphereGeometry(.037, 14, 12), peau, 0, -.255, .005);
+            main.scale.set(.72, 1.2, .5);
+            const pouce = maille(new T.CapsuleGeometry(.011, .025, 4, 8), peau, -c * .02, -.235, .018);
+            pouce.rotation.z = c * .5;
+            coude.add(main, pouce);
+            pivot.rotation.z = c * .09;
+            coude.rotation.x = -.12;
+            bras.push(pivot); coudes.push(coude);
         });
 
-        // Yeux (groupe qui se ferme pour cligner)
+        // ----- Cou et tête -----
+        buste.add(maille(new T.CylinderGeometry(.04, .047, .13, 16), peau, 0, .6, 0));
+        const tete = groupe(buste, 0, .705, 0);
+        tete.scale.setScalar(1.1);
+        const crane = maille(new T.SphereGeometry(.105, 32, 24), peau, 0, .02, 0);
+        crane.scale.set(.94, 1.1, 1.05);
+        const machoire = maille(new T.SphereGeometry(.078, 24, 18), peau, 0, -.043, .019);
+        machoire.scale.set(femme ? .84 : .92, .82, .96);
+        tete.add(crane, machoire);
+        [-1, 1].forEach(c => { const o = maille(new T.SphereGeometry(.024, 12, 10), peau, c * .099, .005, -.005); o.scale.set(.42, 1, .75); tete.add(o); });
+        const nez = maille(new T.SphereGeometry(.015, 14, 12), peau, 0, -.012, .106);
+        nez.scale.set(.8, 1.45, 1.05); nez.rotation.x = -.3;
+        const bout = maille(new T.SphereGeometry(.0122, 14, 12), peau, 0, -.03, .109);
+        bout.scale.set(1.25, .9, 1);
+        tete.add(nez, bout);
+
+        // Yeux (le groupe s'aplatit pour cligner)
         const yeux = [-1, 1].map(c => {
-            const g = new T.Group();
-            g.position.set(c * .15, .06, .355);
-            const globe = new T.Mesh(new T.SphereGeometry(.085, 20, 16), blanc);
-            globe.scale.set(1, 1.1, .55);
-            const iris = new T.Mesh(new T.SphereGeometry(.052, 16, 12), mat(cfg.yeux || "#4a2c17", .3));
-            iris.position.z = .038; iris.scale.set(1, 1.1, .5);
-            const pupille = new T.Mesh(new T.SphereGeometry(.026, 12, 10), noir);
-            pupille.position.z = .058; pupille.scale.z = .4;
-            const reflet = new T.Mesh(new T.SphereGeometry(.012, 8, 6), mat("#ffffff", 0, { emissive: "#ffffff", emissiveIntensity: .8 }));
-            reflet.position.set(.018, .02, .066);
-            g.add(globe, iris, pupille, reflet);
-            tete.add(g);
+            const g = groupe(tete, c * .037, .019, .089);
+            const globe = new T.Mesh(new T.SphereGeometry(.0172, 18, 14), mat("#f6f3ee", .3));
+            globe.scale.set(1.15, .92, .6);
+            const iris = new T.Mesh(new T.SphereGeometry(.0094, 16, 12), mat(cfg.yeux || "#4a2c17", .25));
+            iris.position.z = .0078; iris.scale.z = .5;
+            const pupille = new T.Mesh(new T.SphereGeometry(.0047, 12, 10), noir);
+            pupille.position.z = .0108; pupille.scale.z = .4;
+            const reflet = new T.Mesh(new T.SphereGeometry(.0021, 8, 6), mat("#ffffff", 0, { emissive: "#ffffff", emissiveIntensity: .9 }));
+            reflet.position.set(.003, .004, .0122);
+            const paupiere = new T.Mesh(new T.SphereGeometry(.0184, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3.6), peau);
+            paupiere.scale.set(1.15, .92, .66);
+            paupiere.rotation.x = -.55;
+            g.add(globe, iris, pupille, reflet, paupiere);
+            if (femme) { // cils
+                const cils = new T.Mesh(new T.BoxGeometry(.036, .0032, .004), noir);
+                cils.position.set(c * .003, .0125, .009); cils.rotation.z = c * -.12;
+                g.add(cils);
+            }
             return g;
         });
-
-        // Sourcils
+        const SOURCIL_Y = .047;
         const sourcils = [-1, 1].map(c => {
-            const s = maille(new T.CapsuleGeometry(.018, .1, 4, 8), cheveux, c * .15, .19, .37);
-            s.rotation.z = Math.PI / 2 + c * .12;
+            const s = maille(new T.BoxGeometry(.031, .0058, .008), cheveux, c * .038, SOURCIL_Y, .097);
+            s.rotation.z = c * -.13;
+            s.userData.anime = true;
             tete.add(s);
             return s;
         });
 
-        // Bouche : intérieur sombre + dents, s'ouvre en parlant
-        const bouche = new T.Group();
-        bouche.position.set(0, -.19, .375);
-        const interieur = new T.Mesh(new T.SphereGeometry(.075, 18, 12), mat("#5a1420", .6));
-        interieur.scale.set(1.25, .12, .45);
-        const dents = new T.Mesh(new T.BoxGeometry(.1, .025, .02), blanc);
-        dents.position.set(0, .012, .02);
-        const levres = new T.Mesh(new T.TorusGeometry(.075, .014, 8, 24), mat(cfg.levres || "#c75a5a", .5));
-        levres.scale.set(1.25, .25, 1);
+        // Bouche
+        const bouche = groupe(tete, 0, -.057, .097);
+        const interieur = new T.Mesh(new T.SphereGeometry(.019, 18, 12), mat("#4a1218", .6));
+        interieur.scale.set(1.25, .14, .4);
+        const dents = new T.Mesh(new T.BoxGeometry(.024, .0065, .004), blanc);
+        dents.position.set(0, .0035, .005);
+        const levres = new T.Mesh(new T.TorusGeometry(.019, .0055, 8, 24), mat(levresCouleur, .45));
+        levres.scale.set(1.25, .33, 1);
+        dents.userData.anime = levres.userData.anime = true;
         bouche.add(interieur, dents, levres);
-        tete.add(bouche);
 
-        // Cheveux et couvre-chefs
-        const ajout = (o) => { tete.add(o); return o; };
-        const calotte = (r = .455, couv = 2.05) => {
-            const c = maille(new T.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / couv), cheveux, 0, .05, -.04);
-            c.scale.set(1.03, 1.1, 1.05);
-            c.rotation.x = -.5; // le bord avant remonte au-dessus des sourcils
-            return ajout(c);
+        // ----- Cheveux et couvre-chefs -----
+        const ajout = o => { tete.add(o); return o; };
+        const calotte = (r = .113, couv = 1.85) => {
+            const c = maille(new T.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / couv), cheveux, 0, .028, -.01);
+            c.scale.set(.98, 1.1, 1.07);
+            c.rotation.x = -.42;
+            ajout(c);
+            if (femme) { // volume sur les tempes
+                [-1, 1].forEach(k => { const v = maille(new T.SphereGeometry(.05, 14, 10), cheveux, k * .082, .035, .02); v.scale.set(.55, 1.1, 1.1); ajout(v); });
+            }
+            return c;
         };
-        const frange = () => { const f = maille(new T.SphereGeometry(.2, 16, 10), cheveux, -.1, .33, .27); f.scale.set(1.5, .45, .8); f.rotation.z = .35; ajout(f); };
+        const frange = () => { const f = maille(new T.SphereGeometry(.05, 16, 10), cheveux, -.025, .098, .074); f.scale.set(1.5, .42, .8); f.rotation.z = .35; ajout(f); };
         switch (cfg.coiffure) {
             case "long": {
                 calotte(); frange();
-                const dos = maille(new T.CapsuleGeometry(.36, .55, 8, 16), cheveux, 0, -.3, -.17);
-                dos.scale.set(1.12, 1, .55);
+                const dos = maille(new T.CapsuleGeometry(.088, .15, 8, 16), cheveux, 0, -.07, -.055);
+                dos.scale.set(1.15, 1, .6);
                 ajout(dos);
+                [-1, 1].forEach(c => { const m = maille(new T.CapsuleGeometry(.028, .12, 6, 10), cheveux, c * .088, -.05, .005); ajout(m); });
                 break;
             }
             case "chignon":
                 calotte(); frange();
-                ajout(maille(new T.SphereGeometry(.17, 16, 12), cheveux, 0, .42, -.22));
+                ajout(maille(new T.SphereGeometry(.045, 16, 12), cheveux, 0, .085, -.1));
                 break;
             case "boucles": {
-                calotte(.44, 2.2);
-                for (let i = 0; i < 22; i++) {
-                    const a = i / 22 * Math.PI * 2, h = .18 + (i % 3) * .1;
-                    const b = maille(new T.SphereGeometry(.11, 10, 8), cheveux, Math.cos(a) * .36, h, Math.sin(a) * .33 - .02);
-                    if (Math.sin(a) > .75 && h < .3) continue;
-                    ajout(b);
+                calotte(.11, 2.3);
+                for (let i = 0; i < 24; i++) {
+                    const a = i / 24 * Math.PI * 2, h = .04 + (i % 3) * .035;
+                    if (Math.sin(a) > .7 && h < .09) continue;
+                    ajout(maille(new T.SphereGeometry(.03, 10, 8), cheveux, Math.cos(a) * .092, h, Math.sin(a) * .095 - .01));
                 }
                 break;
             }
-            case "chauve": {
-                [-1, 1].forEach(c => { const s = maille(new T.SphereGeometry(.16, 12, 10), cheveux, c * .38, .02, -.1); s.scale.set(.5, 1, 1.4); ajout(s); });
+            case "chauve":
+                [-1, 1].forEach(c => { const s = maille(new T.SphereGeometry(.045, 12, 10), cheveux, c * .094, .005, -.03); s.scale.set(.4, .9, 1.35); ajout(s); });
                 break;
-            }
             case "casquette": {
-                calotte(.45, 2.6);
-                const cas = maille(new T.SphereGeometry(.46, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2.1), mat(cfg.chapeau || "#1f3a5f", .7), 0, .07, 0);
-                cas.scale.set(1.03, .85, 1.05);
-                const visiere = maille(new T.CylinderGeometry(.26, .26, .03, 24, 1, false, -Math.PI / 2, Math.PI), mat(cfg.chapeau || "#1f3a5f", .7), 0, .17, .3);
-                visiere.scale.set(1, 1, 1.1);
+                calotte(.112, 2.6);
+                const cm = mat(cfg.chapeau || "#1f3a5f", .7);
+                const cas = maille(new T.SphereGeometry(.118, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2.1), cm, 0, .038, 0);
+                cas.scale.set(1, .82, 1.06);
+                const visiere = maille(new T.CylinderGeometry(.075, .075, .008, 24, 1, false, -Math.PI / 2, Math.PI), cm, 0, .058, .1);
                 ajout(cas); ajout(visiere);
                 break;
             }
             case "toque": {
-                calotte(.45, 2.8);
-                ajout(maille(new T.CylinderGeometry(.33, .33, .26, 24), blanc, 0, .45, -.02));
-                const puff = maille(new T.SphereGeometry(.4, 20, 14), blanc, 0, .66, -.02);
+                calotte(.11, 2.8);
+                ajout(maille(new T.CylinderGeometry(.088, .088, .07, 24), blanc, 0, .13, -.005));
+                const puff = maille(new T.SphereGeometry(.105, 20, 14), blanc, 0, .19, -.005);
                 puff.scale.y = .55;
                 ajout(puff);
                 break;
             }
             default: // court
-                calotte(.455, 2.3); frange();
+                calotte(.112, 2.1); frange();
         }
         if (cfg.barbe) {
-            const b = maille(new T.TorusGeometry(.3, .1, 10, 24, Math.PI), cheveux, 0, -.12, .13);
-            b.rotation.set(-.35, 0, Math.PI);
-            b.scale.set(1.05, 1, 1.25);
-            ajout(b);
+            const b = maille(new T.SphereGeometry(.084, 24, 12, 0, Math.PI * 2, Math.PI * .58, Math.PI * .42), cheveux, 0, -.048, .022);
+            b.scale.set(.97, .86, 1.04);
+            const cotes = maille(new T.SphereGeometry(.086, 24, 12, Math.PI / 2 + .75, Math.PI * 2 - 1.5, Math.PI * .42, Math.PI * .36), cheveux, 0, -.04, .018);
+            cotes.scale.set(.98, .86, 1.02);
+            ajout(b); ajout(cotes);
         }
         if (cfg.barbe || cfg.moustache) {
             [-1, 1].forEach(c => {
-                const m = maille(new T.CapsuleGeometry(.028, .09, 4, 8), cheveux, c * .065, -.125, .395);
-                m.rotation.z = Math.PI / 2 + c * .3;
+                const m = maille(new T.CapsuleGeometry(.0068, .024, 4, 8), cheveux, c * .014, -.042, .106);
+                m.rotation.z = Math.PI / 2 + c * .28;
                 ajout(m);
             });
         }
         if (cfg.lunettes) {
             const monture = mat(cfg.lunettes === true ? "#222222" : cfg.lunettes, .3, { metalness: .4 });
-            [-1, 1].forEach(c => ajout(maille(new T.TorusGeometry(.1, .014, 8, 24), monture, c * .15, .06, .41)));
-            ajout(maille(new T.BoxGeometry(.1, .016, .016), monture, 0, .07, .42));
-            [-1, 1].forEach(c => { const branche = maille(new T.BoxGeometry(.016, .016, .38), monture, c * .25, .07, .24); branche.rotation.y = c * -.15; ajout(branche); });
+            [-1, 1].forEach(c => ajout(maille(new T.TorusGeometry(.021, .0028, 8, 24), monture, c * .038, .019, .108)));
+            ajout(maille(new T.BoxGeometry(.03, .004, .004), monture, 0, .022, .11));
+            [-1, 1].forEach(c => { const branche = maille(new T.BoxGeometry(.004, .004, .1), monture, c * .062, .022, .06); branche.rotation.y = c * -.12; ajout(branche); });
         }
 
+        const groupes = []; racine.traverse(o => { if (o.isGroup) groupes.push(o); });
+        groupes.forEach(g => fusionnerMailles(T, g));
+
         return {
-            racine: avatar, buste, tete, bras, yeux, sourcils, bouche: interieur, dents, levres,
+            racine, corps, buste, bassin, tete, bras, coudes, jambes, genoux, yeux, sourcils, SOURCIL_Y,
+            bouche: interieur, dents, levres,
             ouverture: 0, cible: 0,
             prochainClin: 1 + Math.random() * 3, finClin: 0,
-            phase: Math.random() * 10, regard: 0
+            phase: Math.random() * 10, regard: 0, pas: 0
         };
+    }
+
+    // Anime la marche : vitesse de 0 (arrêt) à 1 (marche normale)
+    function animerMarche(a, dt, vitesse) {
+        a.pas += dt * 7.5 * Math.max(vitesse, .0001);
+        const m = Math.min(1, vitesse), p = a.pas;
+        a.jambes[0].rotation.x = -Math.sin(p) * .5 * m;
+        a.jambes[1].rotation.x = Math.sin(p) * .5 * m;
+        a.genoux[0].rotation.x = (Math.max(0, Math.sin(p + 1.4)) * .85) * m + .02;
+        a.genoux[1].rotation.x = (Math.max(0, -Math.sin(p + 1.4)) * .85) * m + .02;
+        a.bras[0].rotation.x = Math.sin(p) * .42 * m;
+        a.bras[1].rotation.x = -Math.sin(p) * .42 * m;
+        a.coudes[0].rotation.x = -.15 - Math.max(0, -Math.sin(p)) * .35 * m;
+        a.coudes[1].rotation.x = -.15 - Math.max(0, Math.sin(p)) * .35 * m;
+        a.corps.position.y = Math.abs(Math.cos(p)) * .028 * m;
+        a.buste.rotation.y = Math.sin(p) * .07 * m;
+        a.tete.rotation.y = -Math.sin(p) * .05 * m;
+    }
+
+    // Clignement des yeux, respiration
+    function animerVie(a, t) {
+        a.buste.scale.y = 1 + Math.sin(t * 2 + a.phase) * .008;
+        if (t > a.prochainClin) { a.finClin = t + .12; a.prochainClin = t + 2 + Math.random() * 3.5; }
+        const ferme = t < a.finClin ? .1 : 1;
+        a.yeux.forEach(y => { y.scale.y += (ferme - y.scale.y) * .6; });
     }
 
     // ---------- Décors ----------
@@ -640,17 +743,17 @@ const Scene3D = (() => {
 
         // Les deux personnages, tournés l'un vers l'autre
         const persos = dialogue.persos.map((p, i) => {
-            const a = creerAvatar(T, p.avatar || {});
+            const a = creerAvatar(T, p.avatar || {}, { voix: p.voix });
             const cote = i === 0 ? -1 : 1;
-            a.racine.position.set(cote * .72, 0, 0);
-            a.racine.rotation.y = -cote * .38;
+            a.racine.position.set(cote * .45, 0, -.12);
+            a.racine.rotation.y = -cote * .62;
             a.cote = cote;
             scene.add(a.racine);
             return a;
         });
 
         const camera = new T.PerspectiveCamera(30, 4 / 5, .1, 50);
-        const camPos = new T.Vector3(0, 1.8, 7.6), camCible = new T.Vector3(0, 1.45, 0);
+        const camPos = new T.Vector3(0, 1.6, 3.6), camCible = new T.Vector3(0, 1.34, 0);
         camera.position.copy(camPos);
         const regardCam = camCible.clone();
 
@@ -661,7 +764,7 @@ const Scene3D = (() => {
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             // recule la caméra si l'image est étroite, pour garder les deux personnages
-            camera.userData.recul = Math.max(0, (0.85 - camera.aspect) * 9);
+            camera.userData.recul = Math.max(0, (0.85 - camera.aspect) * 4.5);
             camera.updateProjectionMatrix();
         }
         const ro = new ResizeObserver(redimensionner);
@@ -692,29 +795,27 @@ const Scene3D = (() => {
             const t = horloge.getElapsedTime();
             persos.forEach((a, i) => {
                 const parle = i === orateur && enCours;
-                // respiration et balancement
-                a.buste.scale.y = 1 + Math.sin(t * 2 + a.phase) * .012;
-                a.buste.rotation.z = Math.sin(t * .8 + a.phase) * .015;
+                animerVie(a, t);
+                a.buste.rotation.z = Math.sin(t * .8 + a.phase) * .012;
+                a.corps.rotation.y = Math.sin(t * .35 + a.phase) * .03; // poids d'une jambe sur l'autre
                 // regard : vers l'autre personnage, ou vers la caméra par moments
-                const versAutre = orateur >= 0 && orateur !== i ? .25 : .12;
+                const versAutre = orateur >= 0 && orateur !== i ? .3 : .15;
                 a.regard += (versAutre - a.regard) * .05;
                 a.tete.rotation.y = -a.cote * a.regard + Math.sin(t * .6 + a.phase) * .06;
                 a.tete.rotation.x = Math.sin(t * .9 + a.phase) * .03
                     + (parle ? Math.sin(t * 7) * .035 : 0)
-                    + (orateur >= 0 && !parle ? Math.max(0, Math.sin(t * 2.4 + a.phase)) * .05 : 0); // l'autre acquiesce
+                    + (orateur >= 0 && !parle ? Math.max(0, Math.sin(t * 2.4 + a.phase)) * .06 : 0); // l'autre acquiesce
                 a.tete.rotation.z = Math.sin(t * .7 + a.phase) * .03 + (parle ? Math.sin(t * 3.1) * .03 : 0);
-                // bras : gestes quand il parle
-                const [bg, bd] = a.bras;
+                // bras : gestes quand il parle (épaule + coude)
+                const [bg, bd] = a.bras, [cg, cd] = a.coudes;
                 const geste = parle ? 1 : 0;
-                bd.rotation.x += ((-.55 - Math.sin(t * 3.2 + a.phase) * .35) * geste - bd.rotation.x) * .08;
-                bd.rotation.z += ((a.cote > 0 ? .12 : .12) + geste * .25 - bd.rotation.z) * .08;
-                bg.rotation.x += ((-.2 - Math.sin(t * 2.6) * .15) * geste - bg.rotation.x) * .06;
+                bd.rotation.x += ((-.35 - Math.sin(t * 3.2 + a.phase) * .25) * geste - bd.rotation.x) * .08;
+                bd.rotation.z += (.09 + geste * .18 - bd.rotation.z) * .08;
+                cd.rotation.x += ((-.12 - geste * (1.0 + Math.sin(t * 4.1) * .25)) - cd.rotation.x) * .08;
+                bg.rotation.x += ((-.15 - Math.sin(t * 2.6) * .12) * geste - bg.rotation.x) * .06;
+                cg.rotation.x += ((-.12 - geste * .5) - cg.rotation.x) * .06;
                 // sourcils
-                a.sourcils.forEach(s => { s.position.y = .19 + (parle ? Math.max(0, Math.sin(t * 4.5)) * .025 : 0); });
-                // clignement des yeux
-                if (t > a.prochainClin) { a.finClin = t + .13; a.prochainClin = t + 2 + Math.random() * 3.5; }
-                const ferme = t < a.finClin ? .08 : 1;
-                a.yeux.forEach(y => { y.scale.y += (ferme - y.scale.y) * .6; });
+                a.sourcils.forEach(s => { s.position.y = a.SOURCIL_Y + (parle ? Math.max(0, Math.sin(t * 4.5)) * .006 : 0); });
                 // bouche
                 a.cible = parle ? ouvertureCible(t) : 0;
                 a.ouverture += (a.cible - a.ouverture) * .35;
@@ -725,9 +826,9 @@ const Scene3D = (() => {
             // caméra : se rapproche doucement de celui qui parle
             const recul = camera.userData.recul || 0;
             const cibleX = orateur >= 0 ? persos[orateur].cote * .22 : 0;
-            camPos.set(cibleX * .8 + Math.sin(t * .2) * .12, 1.8, (orateur >= 0 ? 7.0 : 7.6) + recul);
+            camPos.set(cibleX * .9 + Math.sin(t * .2) * .06, 1.6, (orateur >= 0 ? 3.1 : 3.6) + recul);
             camera.position.lerp(camPos, .03);
-            regardCam.lerp(new T.Vector3(cibleX, 1.5, 0), .04);
+            regardCam.lerp(new T.Vector3(cibleX, orateur >= 0 ? 1.42 : 1.36, 0), .04);
             camera.lookAt(regardCam);
             renderer.render(scene, camera);
         }
@@ -757,5 +858,5 @@ const Scene3D = (() => {
         };
     }
 
-    return { charger, creer, webglDisponible };
+    return { charger, creer, webglDisponible, creerAvatar, animerMarche, animerVie, creerDecor, fusionnerMailles };
 })();

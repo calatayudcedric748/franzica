@@ -231,8 +231,13 @@ const CARTE = {
     titre: "Paris haritası", sousTitre: "Şehirde gezin, Parislilerle tanışın ve Fransızca konuşun",
     carte: "🗺️ Harita", liste: "📋 Tüm sahneler", rencontres: "tanışma", toi: "Sen",
     choisir: "Kimlerle tanışabileceğini görmek için bir semte dokun.", avec: "Kimlerle:", vue: "✓ İzlendi", nouvelle: "Yeni",
-    termine: "Semt tamamlandı!"
+    termine: "Semt tamamlandı!",
+    balade: "Gezintiye çık:", baladeAide: "3D sokak: yürü ve mahalle sakinleriyle konuş", retour: "← Harita",
+    parler: "Konuş:", astuce: "Yürümek için joystick'i (ya da ok tuşlarını) kullan. Biriyle konuşmak için ona dokun.",
+    chargement: "Semt hazırlanıyor…"
   },
+  style: "paris",
+  joueur: { voix: 1, avatar: { peau: "#e0ac69", cheveux: "#1b1209", coiffure: "court", haut: "#1d4ed8", bas: "#2b2d42", yeux: "#2b1a10" } },
   eau: "#8ecdf0",
   svg: `
     <rect width="400" height="600" fill="#ebe4d6"/><g transform="translate(0 60)">

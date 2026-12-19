@@ -94,6 +94,15 @@
         tete.querySelector("h2").textContent = q.nom;
         tete.querySelector("small").textContent = nbVues === scenes.length ? `🏆 ${T.termine}` : `${nbVues} / ${scenes.length} ${T.rencontres}`;
         zoneQ.appendChild(tete);
+        if (typeof Balade3D !== "undefined" && Scene3D.webglDisponible()) {
+            const bb = document.createElement("button");
+            bb.className = "balade-bouton";
+            bb.innerHTML = `<span>🚶</span><b></b><small></small>`;
+            bb.querySelector("b").textContent = `${T.balade} ${q.nom}`;
+            bb.querySelector("small").textContent = T.baladeAide;
+            bb.onclick = () => ouvrirBalade(q.id);
+            zoneQ.appendChild(bb);
+        }
         const grille = document.createElement("div");
         grille.className = "rencontres";
         scenes.forEach(({ d, i }, k) => {
@@ -225,6 +234,105 @@
         if (typeof gagnerXP === "function") gagnerXP(15);
         dessinerMarqueurs(); progression(); panneau();
     };
+
+    // ---------- Balade 3D dans le quartier ----------
+    const balade = document.createElement("div");
+    balade.id = "balade"; balade.className = "cache";
+    balade.innerHTML = `
+      <canvas id="balade-3d"></canvas>
+      <div class="balade-haut"><button id="balade-retour"></button><div class="balade-titre"><b></b><small></small></div></div>
+      <div class="balade-chargement"></div>
+      <p class="balade-astuce"></p>
+      <div class="joystick" aria-hidden="true"><i></i></div>
+      <button id="balade-parler" class="cache"><span></span><b></b><small></small></button>`;
+    document.body.appendChild(balade);
+    $("balade-retour").textContent = T.retour;
+    let promenade = null, baladeQ = null, retourBalade = null, procheIdx = -1, listePnj = [];
+
+    async function ouvrirBalade(id, position) {
+        const q = quartier(id);
+        if (!q) return;
+        baladeQ = id;
+        const scenes = parQuartier(id);
+        listePnj = scenes.map(({ d, i }) => ({ ...d.persos[0], titre: d.titre, decor: d.decor, decor3d: d.decor3d, vue: vues.has(cleScene(d)), index: i }));
+        balade.classList.remove("cache");
+        document.body.classList.add("en-balade");
+        balade.querySelector(".balade-titre b").textContent = `${q.emoji} ${q.nom}`;
+        balade.querySelector(".balade-titre small").textContent = `${listePnj.filter(p => p.vue).length} / ${listePnj.length} ${T.rencontres}`;
+        balade.querySelector(".balade-astuce").textContent = T.astuce;
+        balade.querySelector(".balade-astuce").classList.remove("cache");
+        const charge = balade.querySelector(".balade-chargement");
+        charge.textContent = T.chargement; charge.classList.remove("cache");
+        $("balade-parler").classList.add("cache");
+        if (typeof arreterScene === "function") arreterScene();
+        const ancien = $("balade-3d"), canvas = document.createElement("canvas");
+        canvas.id = "balade-3d"; ancien.replaceWith(canvas);
+        try {
+            await Scene3D.charger();
+            if (baladeQ !== id) return;
+            await new Promise(r => setTimeout(r, 30)); // laisse le message de chargement s'afficher
+            promenade = Balade3D.creer(canvas, {
+                style: C.style, quartier: q, pnj: listePnj, joueur: C.joueur, position,
+                surProximite: k => { procheIdx = k; majParler(); }
+            });
+            promenade.demarrer();
+            window.promenadeActive = promenade;
+            charge.classList.add("cache");
+            setTimeout(() => balade.querySelector(".balade-astuce").classList.add("cache"), 5000);
+        } catch (e) { charge.textContent = "3D ✗"; }
+    }
+    function majParler() {
+        const b = $("balade-parler");
+        if (procheIdx < 0) { b.classList.add("cache"); return; }
+        const p = listePnj[procheIdx];
+        b.querySelector("span").textContent = p.decor;
+        b.querySelector("b").textContent = `${T.parler} ${p.nom}`;
+        b.querySelector("small").textContent = p.titre + (p.vue ? " · " + T.vue : "");
+        b.classList.remove("cache");
+        rejouerAnimation(b, "pop-in");
+    }
+    function fermerBalade() {
+        if (promenade) { promenade.detruire(); promenade = null; }
+        balade.classList.add("cache");
+        document.body.classList.remove("en-balade");
+        procheIdx = -1;
+    }
+    $("balade-retour").onclick = () => { retourBalade = null; baladeQ = null; fermerBalade(); dessinerMarqueurs(); panneau(); };
+    $("balade-parler").onclick = () => {
+        if (procheIdx < 0) return;
+        retourBalade = { q: baladeQ, position: promenade && promenade.position() };
+        const i = listePnj[procheIdx].index;
+        fermerBalade();
+        ouvrirScene(i);
+    };
+    // retour de la scène : on revient dans la rue, au même endroit
+    const retourScene = $("lecteur-retour").onclick;
+    $("lecteur-retour").onclick = () => {
+        retourScene();
+        if (retourBalade) { const r = retourBalade; retourBalade = null; ouvrirBalade(r.q, r.position); }
+    };
+    // joystick
+    const joy = balade.querySelector(".joystick"), bouton = joy.querySelector("i");
+    let joyId = null, joyCentre = null;
+    joy.addEventListener("pointerdown", e => {
+        joyId = e.pointerId; joy.setPointerCapture(e.pointerId);
+        const r = joy.getBoundingClientRect(); joyCentre = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        bougerJoy(e);
+        balade.querySelector(".balade-astuce").classList.add("cache");
+    });
+    function bougerJoy(e) {
+        if (e.pointerId !== joyId) return;
+        const max = joy.clientWidth * .38;
+        let dx = e.clientX - joyCentre.x, dy = e.clientY - joyCentre.y;
+        const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
+        bouton.style.transform = `translate(${dx}px, ${dy}px)`;
+        if (promenade) promenade.joystick(dx / max, dy / max);
+    }
+    joy.addEventListener("pointermove", bougerJoy);
+    const lacher = e => { if (e.pointerId !== joyId) return; joyId = null; bouton.style.transform = ""; if (promenade) promenade.joystick(0, 0); };
+    joy.addEventListener("pointerup", lacher); joy.addEventListener("pointercancel", lacher);
+    document.addEventListener("visibilitychange", () => { if (!promenade) return; document.hidden ? promenade.arreter() : promenade.demarrer(); });
+    window.ouvrirBalade = ouvrirBalade;
 
     // ---------- Démarrage ----------
     dessinerMarqueurs();
